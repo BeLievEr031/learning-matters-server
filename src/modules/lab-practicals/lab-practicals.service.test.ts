@@ -247,6 +247,48 @@ describe('LabPracticalsService', () => {
     });
   });
 
+  describe('getUploadFormOptions', () => {
+    it('groups grades under each subject', async () => {
+      vi.spyOn(repo, 'subjectGradePairs').mockResolvedValue([
+        {
+          subjectId: ids.subject,
+          subjectName: 'Science',
+          subjectCode: 'SCI',
+          gradeId: ids.grade9,
+          gradeName: 'Grade 9 - A',
+          gradeNumber: 9,
+          section: 'A',
+        },
+        {
+          subjectId: ids.subject,
+          subjectName: 'Science',
+          subjectCode: 'SCI',
+          gradeId: ids.grade10,
+          gradeName: 'Grade 10 - A',
+          gradeNumber: 10,
+          section: 'A',
+        },
+      ]);
+      const options = await service.getUploadFormOptions(ids.school);
+      expect(options.subjects).toEqual([
+        {
+          id: ids.subject,
+          name: 'Science',
+          code: 'SCI',
+          grades: [
+            { id: ids.grade9, name: 'Grade 9 - A', gradeNumber: 9, section: 'A' },
+            { id: ids.grade10, name: 'Grade 10 - A', gradeNumber: 10, section: 'A' },
+          ],
+        },
+      ]);
+    });
+
+    it('404s for an unknown school', async () => {
+      vi.spyOn(schoolsRepo, 'findById').mockResolvedValue(null);
+      await expect(service.getUploadFormOptions(ids.school)).rejects.toBeInstanceOf(NotFoundError);
+    });
+  });
+
   describe('listing', () => {
     it('limits school staff to their own school and lets super admins pick', async () => {
       const list = vi.spyOn(repo, 'list').mockResolvedValue([summaryRow()]);

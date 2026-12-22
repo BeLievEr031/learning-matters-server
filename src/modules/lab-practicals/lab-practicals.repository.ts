@@ -21,7 +21,7 @@ import {
   type LabPracticalStatus,
 } from '../../db/schema/lab-practicals.js';
 import { grades } from '../../db/schema/grades.js';
-import { subjects } from '../../db/schema/subjects.js';
+import { gradeSubjects, subjects } from '../../db/schema/subjects.js';
 import type { CursorPayload } from '../../lib/pagination.js';
 
 export interface LabPracticalGradeInfo {
@@ -48,6 +48,17 @@ export interface LabPracticalSummaryRow {
   stepCount: number;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** One active subject/grade pairing in a school (for the upload form). */
+export interface SubjectGradeRow {
+  subjectId: string;
+  subjectName: string;
+  subjectCode: string;
+  gradeId: string;
+  gradeName: string;
+  gradeNumber: number;
+  section: string | null;
 }
 
 export interface LabPracticalFilters {
@@ -222,6 +233,34 @@ export class LabPracticalsRepository {
       )
       .limit(1);
     return rows.length > 0;
+  }
+
+  /** Active subjects of a school with the active grades that teach them. */
+  async subjectGradePairs(schoolId: string): Promise<SubjectGradeRow[]> {
+    return db
+      .select({
+        subjectId: subjects.id,
+        subjectName: subjects.name,
+        subjectCode: subjects.code,
+        gradeId: grades.id,
+        gradeName: grades.name,
+        gradeNumber: grades.gradeNumber,
+        section: grades.section,
+      })
+      .from(gradeSubjects)
+      .innerJoin(subjects, eq(gradeSubjects.subjectId, subjects.id))
+      .innerJoin(grades, eq(gradeSubjects.gradeId, grades.id))
+      .where(
+        and(
+          eq(gradeSubjects.schoolId, schoolId),
+          eq(gradeSubjects.status, 'active'),
+          eq(subjects.status, 'active'),
+          isNull(subjects.deletedAt),
+          eq(grades.status, 'active'),
+          isNull(grades.deletedAt),
+        ),
+      )
+      .orderBy(asc(subjects.name), asc(grades.gradeNumber), asc(grades.section));
   }
 
   async subjectName(subjectId: string): Promise<string | null> {

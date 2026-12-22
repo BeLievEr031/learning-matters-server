@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import {
   createLabPracticalSchema,
+  formOptionsQuerySchema,
   listLabPracticalsQuerySchema,
   listMyPracticalsQuerySchema,
   listSubjectPracticalsQuerySchema,
@@ -143,9 +144,40 @@ export function registerLabPracticalPaths(registry: OpenAPIRegistry, shared: Sha
 
   registry.registerPath({
     method: 'get',
+    path: '/api/v1/lab-practicals/form-options',
+    tags,
+    summary:
+      'Subjects of a school with the grades that teach them, for the upload form (super_admin)',
+    security,
+    request: { query: formOptionsQuerySchema },
+    responses: {
+      200: {
+        description: 'Subjects and grades',
+        ...json(
+          z.object({
+            data: z.object({
+              subjects: z.array(
+                z.object({
+                  id: z.uuid(),
+                  name: z.string(),
+                  code: z.string(),
+                  grades: z.array(GradeInfoSchema),
+                }),
+              ),
+            }),
+          }),
+        ),
+      },
+      403: error('Only super admins'),
+      404: error('School not found'),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
     path: '/api/v1/lab-practicals',
     tags,
-    summary: 'List practicals (super_admin: any school; admin/principal: own school)',
+    summary: 'List practicals (super_admin: any school; school staff: own school)',
     security,
     request: { query: listLabPracticalsQuerySchema },
     responses: {

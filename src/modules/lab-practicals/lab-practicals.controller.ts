@@ -15,6 +15,15 @@ export class LabPracticalsController {
     }
   };
 
+  formOptions = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { schoolId } = req.query as { schoolId: string };
+      res.status(200).json({ data: await this.service.getUploadFormOptions(schoolId) });
+    } catch (err) {
+      next(err);
+    }
+  };
+
   create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const practical = await this.service.createPractical(

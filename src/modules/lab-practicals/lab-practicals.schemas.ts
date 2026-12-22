@@ -56,6 +56,11 @@ export const listLabPracticalsQuerySchema = z.object({
   subjectId: z.uuid('Invalid subject ID format').optional(),
 });
 
+/** Query for GET /api/v1/lab-practicals/form-options. */
+export const formOptionsQuerySchema = z.object({
+  schoolId: z.uuid('Invalid school ID format'),
+});
+
 /** Query for GET /api/v1/subjects/:subjectId/practicals. */
 export const listSubjectPracticalsQuerySchema = z.object(listBase);
 

@@ -104,6 +104,40 @@ describe('Lab practicals API', () => {
     });
   });
 
+  describe('GET /api/v1/lab-practicals/form-options', () => {
+    it('returns subjects with their grades for super admins', async () => {
+      vi.spyOn(labPracticalsService, 'getUploadFormOptions').mockResolvedValue({ subjects: [] });
+      const res = await request(createApp())
+        .get(`/api/v1/lab-practicals/form-options?schoolId=${ids.school}`)
+        .set('Authorization', `Bearer ${superAdmin}`);
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual({ subjects: [] });
+    });
+
+    it('requires a school and a super admin', async () => {
+      const app = createApp();
+      const noSchool = await request(app)
+        .get('/api/v1/lab-practicals/form-options')
+        .set('Authorization', `Bearer ${superAdmin}`);
+      expect(noSchool.status).toBe(400);
+      const asAdmin = await request(app)
+        .get(`/api/v1/lab-practicals/form-options?schoolId=${ids.school}`)
+        .set('Authorization', `Bearer ${admin}`);
+      expect(asAdmin.status).toBe(403);
+    });
+  });
+
+  describe('GET /api/v1/lab-practicals', () => {
+    it("lets teachers list their school's practicals", async () => {
+      const list = vi.spyOn(labPracticalsService, 'listPracticals').mockResolvedValue(page);
+      const res = await request(createApp())
+        .get('/api/v1/lab-practicals')
+        .set('Authorization', `Bearer ${teacher}`);
+      expect(res.status).toBe(200);
+      expect(list).toHaveBeenCalledWith(expect.any(Object), ids.school, 'teacher');
+    });
+  });
+
   describe('POST /api/v1/lab-practicals/validate', () => {
     it('checks a practical JSON without saving', async () => {
       const bad = zincPracticalJson();

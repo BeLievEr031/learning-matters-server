@@ -45,6 +45,14 @@ export interface LabPracticalDetail extends LabPractical {
   grades: LabPracticalGradeInfo[];
 }
 
+export interface UploadFormSubject {
+  id: string;
+  name: string;
+  code: string;
+  /** Grades where the subject is taught: the only valid choices for a practical. */
+  grades: LabPracticalGradeInfo[];
+}
+
 export interface ValidationReport {
   valid: boolean;
   errors: PracticalValidationError[];
@@ -173,6 +181,30 @@ export class LabPracticalsService {
   }
 
   // ─── Super admin: upload and manage ─────────────────────────────────────────
+
+  /** Subjects of a school with the grades that teach them, for the upload form. */
+  async getUploadFormOptions(schoolId: string): Promise<{ subjects: UploadFormSubject[] }> {
+    const school = await this.schoolsRepo.findById(schoolId);
+    if (!school) throw new NotFoundError('School not found');
+    const rows = await this.repo.subjectGradePairs(schoolId);
+    const bySubject = new Map<string, UploadFormSubject>();
+    for (const row of rows) {
+      const subject = bySubject.get(row.subjectId) ?? {
+        id: row.subjectId,
+        name: row.subjectName,
+        code: row.subjectCode,
+        grades: [],
+      };
+      subject.grades.push({
+        id: row.gradeId,
+        name: row.gradeName,
+        gradeNumber: row.gradeNumber,
+        section: row.section,
+      });
+      bySubject.set(row.subjectId, subject);
+    }
+    return { subjects: [...bySubject.values()] };
+  }
 
   async createPractical(
     input: CreateLabPracticalInput,

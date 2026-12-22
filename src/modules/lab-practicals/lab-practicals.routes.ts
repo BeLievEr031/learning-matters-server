@@ -5,6 +5,7 @@ import { authenticate } from '../../middleware/authenticate.js';
 import { authorize } from '../../middleware/authorize.js';
 import {
   createLabPracticalSchema,
+  formOptionsQuerySchema,
   listLabPracticalsQuerySchema,
   listMyPracticalsQuerySchema,
   listSubjectPracticalsQuerySchema,
@@ -31,6 +32,15 @@ labPracticalsRouter.post(
   labPracticalsController.validate,
 );
 
+// Subjects of a school with the grades that teach them (for the upload form)
+labPracticalsRouter.get(
+  '/form-options',
+  authenticate,
+  authorize('super_admin'),
+  validate({ query: formOptionsQuerySchema }),
+  labPracticalsController.formOptions,
+);
+
 // Upload a practical for a school + subject, shared with one or more grades
 labPracticalsRouter.post(
   '/',
@@ -40,11 +50,11 @@ labPracticalsRouter.post(
   labPracticalsController.create,
 );
 
-// List practicals (super_admin: any school; admin/principal: own school)
+// List practicals (super_admin: any school; school staff: own school)
 labPracticalsRouter.get(
   '/',
   authenticate,
-  authorize('super_admin', 'admin', 'principal'),
+  authorize(...STAFF),
   validate({ query: listLabPracticalsQuerySchema }),
   labPracticalsController.list,
 );
