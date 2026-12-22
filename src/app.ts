@@ -20,6 +20,7 @@ import { teachersRouter } from './modules/teachers/teachers.routes.js';
 import { studentsRouter } from './modules/students/students.routes.js';
 import { teacherAssignmentsRouter } from './modules/teacher-assignments/teacher-assignments.routes.js';
 import { auditLogsRouter } from './modules/audit-logs/audit-logs.routes.js';
+import { labPracticalsRouter } from './modules/lab-practicals/lab-practicals.routes.js';
 import { docsRouter } from './docs/docs.routes.js';
 import { httpMetricsMiddleware } from './lib/metrics.js';
 import { metricsRouter } from './modules/metrics/metrics.routes.js';
@@ -89,6 +90,7 @@ export function createApp(): Express {
   app.use(`${API_V1}/students`, studentsRouter);
   app.use(`${API_V1}/teacher-assignments`, teacherAssignmentsRouter);
   app.use(`${API_V1}/audit-logs`, auditLogsRouter);
+  app.use(`${API_V1}/lab-practicals`, labPracticalsRouter);
 
   // 9. 404 handler for unmatched routes
   app.use(notFoundHandler);

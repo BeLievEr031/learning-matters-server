@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "id": "zinc-dilute-sulphuric-acid",
+  "title": "Reaction of zinc with dilute sulphuric acid",
+  "subject": "chemistry",
+  "grade": "Class 10",
+  "chapter": "Acids, Bases and Salts",
+  "aim": "To study the reaction of zinc with dilute sulphuric acid and to test the gas given off.",
+  "theory": "Reactive metals displace hydrogen from dilute acids: Zn + H₂SO₄ → ZnSO₄ + H₂. Hydrogen burns with a 'pop' sound when a burning splinter is brought near it.",
+  "estimatedTime": 15,
+  "apparatus": [
+    { "instanceId": "burner", "apparatusId": "bunsen-burner", "position": { "x": 250, "y": 590 } },
+    {
+      "instanceId": "splinter",
+      "apparatusId": "burning-splinter",
+      "label": "Splinter",
+      "position": { "x": 340, "y": 596 }
+    },
+    { "instanceId": "stand", "apparatusId": "test-tube-stand", "position": { "x": 520, "y": 575 } },
+    {
+      "instanceId": "tube",
+      "apparatusId": "test-tube",
+      "label": "Test tube",
+      "position": { "x": 450, "y": 541 },
+      "attachedTo": "stand"
+    },
+    {
+      "instanceId": "acid-bottle",
+      "apparatusId": "reagent-bottle",
+      "label": "Dil. H₂SO₄",
+      "position": { "x": 690, "y": 575 }
+    },
+    {
+      "instanceId": "zinc-jar",
+      "apparatusId": "reagent-jar",
+      "label": "Zinc",
+      "position": { "x": 780, "y": 575 }
+    },
+    { "instanceId": "spatula", "apparatusId": "spatula", "position": { "x": 520, "y": 596 } }
+  ],
+  "chemicals": [
+    { "chemicalId": "h2so4-dilute", "container": "acid-bottle" },
+    { "chemicalId": "zinc-granules", "container": "zinc-jar" }
+  ],
+  "steps": [
+    {
+      "id": "zinc",
+      "instruction": "Using the spatula, put 2 zinc granules into the test tube.",
+      "action": {
+        "type": "add",
+        "source": "zinc-jar",
+        "tool": "spatula",
+        "target": "tube",
+        "quantity": { "value": 2, "unit": "pieces" }
+      },
+      "hints": [
+        "Drag the spatula onto the Zinc jar to scoop, then drag it onto the test tube.",
+        "Choose exactly 2 pieces in the Add box."
+      ],
+      "outcome": { "observation": "Two grey zinc granules lie at the bottom of the test tube." }
+    },
+    {
+      "id": "acid",
+      "instruction": "Pour about 5 ml of dilute sulphuric acid into the test tube.",
+      "action": {
+        "type": "pour",
+        "source": "acid-bottle",
+        "target": "tube",
+        "quantity": { "value": 5, "unit": "ml", "tolerance": 1 }
+      },
+      "hints": [
+        "Drag the acid bottle onto the test tube, then hold the Pour button.",
+        "Release between 4 ml and 6 ml."
+      ],
+      "outcome": {
+        "observation": "Bubbles of a colourless gas form on the surface of the zinc granules."
+      }
+    },
+    {
+      "id": "observe-bubbles",
+      "instruction": "What do you see on the zinc granules?",
+      "action": {
+        "type": "observe",
+        "options": [
+          { "id": "bubbles", "text": "Bubbles of a colourless gas" },
+          { "id": "precipitate", "text": "A white precipitate" },
+          { "id": "blue", "text": "The acid turns blue" },
+          { "id": "none", "text": "Nothing happens" }
+        ],
+        "correctOptionId": "bubbles"
+      },
+      "hints": ["Look closely at the granules at the bottom of the test tube."]
+    },
+    {
+      "id": "test-gas",
+      "instruction": "Light the splinter in the burner flame and bring it to the mouth of the test tube.",
+      "action": { "type": "test", "tool": "splinter", "target": "tube" },
+      "hints": [
+        "Tap the Bunsen burner to light it, then drag the splinter onto the flame.",
+        "Now drag the burning splinter onto the test tube."
+      ],
+      "outcome": {
+        "visual": [{ "target": "tube", "effects": ["pop"] }],
+        "observation": "The gas burns with a 'pop' sound."
+      }
+    },
+    {
+      "id": "observe-gas",
+      "instruction": "Which gas was given off?",
+      "action": {
+        "type": "observe",
+        "options": [
+          { "id": "h2", "text": "Hydrogen (H₂)" },
+          { "id": "co2", "text": "Carbon dioxide (CO₂)" },
+          { "id": "o2", "text": "Oxygen (O₂)" }
+        ],
+        "correctOptionId": "h2"
+      },
+      "hints": ["Which gas burns with a pop sound?"]
+    }
+  ],
+  "conclusion": "Zinc reacts with dilute sulphuric acid to form zinc sulphate and hydrogen gas. Hydrogen burns with a 'pop' sound.",
+  "precautions": [
+    "Handle dilute sulphuric acid carefully.",
+    "Bring the burning splinter only near the mouth of the test tube, never inside it.",
+    "Keep your face away from the mouth of the test tube.",
+    "Use only small amounts of zinc and acid."
+  ]
+}

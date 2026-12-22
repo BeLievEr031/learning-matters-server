@@ -5,6 +5,7 @@ import {
   OpenApiGeneratorV3,
 } from '@asteasolutions/zod-to-openapi';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '../config/constants.js';
+import { registerLabPracticalPaths } from './lab-practicals.openapi.js';
 
 extendZodWithOpenApi(z);
 
@@ -3587,6 +3588,13 @@ registry.registerPath({
       content: { 'application/json': { schema: ErrorResponseSchema } },
     },
   },
+});
+
+registerLabPracticalPaths(registry, {
+  bearerAuth,
+  ErrorResponseSchema,
+  PageInfoSchema,
+  PaginationMetaSchema,
 });
 
 // ---------------------------------------------------------------------------

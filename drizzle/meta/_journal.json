@@ -113,6 +113,13 @@
       "when": 1791889856685,
       "tag": "0015_add_chapter_materials_and_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797912204319,
+      "tag": "0016_add_lab_practicals",
+      "breakpoints": true
     }
   ]
 }

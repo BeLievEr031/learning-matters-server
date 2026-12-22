@@ -12,3 +12,4 @@ export * from './audit-logs.js';
 export * from './chapters.js';
 export * from './chapter-materials.js';
 export * from './chapter-notes.js';
+export * from './lab-practicals.js';
