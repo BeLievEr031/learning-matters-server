@@ -31,6 +31,10 @@ export const ACTION_TYPES = [
   'read',
   'time',
   'position',
+  // Biology
+  'mount',
+  'cover',
+  'identify',
 ] as const;
 export type ActionType = (typeof ACTION_TYPES)[number];
 
@@ -63,7 +67,8 @@ type ActionField =
   | 'value'
   | 'readout'
   | 'count'
-  | 'until';
+  | 'until'
+  | 'structure';
 
 /**
  * What each action type needs in a step definition. Used by schema validation
@@ -156,6 +161,18 @@ export const ACTION_RULES: Record<
   position: {
     requires: ['target', 'control', 'until'],
     description: 'Move an item until a reading reaches a level (e.g. a sharp image)',
+  },
+  mount: {
+    requires: ['source', 'target'],
+    description: 'Put a specimen (onion peel, leaf peel) onto a slide or watch glass',
+  },
+  cover: {
+    requires: ['target', 'tool'],
+    description: 'Lower a coverslip onto a mounted specimen',
+  },
+  identify: {
+    requires: ['target', 'structure'],
+    description: 'Tap a structure (nucleus, stoma…) in the microscope view',
   },
 };
 

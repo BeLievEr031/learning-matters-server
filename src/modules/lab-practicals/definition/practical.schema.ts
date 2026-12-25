@@ -54,6 +54,11 @@ const apparatusInstanceSchema = z.object({
   initialContents: z.array(contentSchema).optional(),
   /** Starting values for the item's controls, e.g. { "resistance": 10 }. */
   settings: z.record(id, z.number()).optional(),
+  /**
+   * Biology: starting state of a specimen item, read by the subject
+   * simulation, e.g. a leaf { "destarched": false, "maskedFraction": 0.4 }.
+   */
+  state: z.record(id, z.union([z.number(), z.boolean(), z.string()])).optional(),
 });
 
 const chemicalUseSchema = z.object({
@@ -111,6 +116,9 @@ const actionSchema = z.object({
   /** time: number of oscillations to time. */
   count: z.number().int().positive('must be a whole number greater than 0').optional(),
   record: recordSchema.optional(),
+  // Biology
+  /** identify: the structure to tap in the microscope view, e.g. "nucleus". */
+  structure: id.optional(),
 });
 
 const visualChangeSchema = z.object({
@@ -417,6 +425,16 @@ export function crossFieldIssues(practical: z.infer<typeof practicalObjectSchema
           message: `"${action.correctOptionId}" is not one of the options`,
         });
       }
+    }
+    if (
+      (action.type === 'mount' || action.type === 'cover') &&
+      action.source !== undefined &&
+      action.source === action.target
+    ) {
+      issues.push({
+        path: at('action', 'target'),
+        message: 'must be a different item from the source',
+      });
     }
     step.outcome?.visual?.forEach((change, v) => {
       if (!instanceIds.has(change.target)) {

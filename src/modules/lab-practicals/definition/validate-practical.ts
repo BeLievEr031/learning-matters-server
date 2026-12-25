@@ -25,6 +25,8 @@ export interface PracticalValidationContext {
   /** Optional (physics): does this apparatus have a control / readout with this id? */
   hasControl?: (apparatusId: string, control: string) => boolean;
   hasReadout?: (apparatusId: string, readout: string) => boolean;
+  /** Optional (biology): is this a structure the subject can show, e.g. "nucleus"? */
+  hasStructure?: (subjectId: string, structure: string) => boolean;
 }
 
 export function formatPath(path: readonly PropertyKey[]): string {
@@ -133,6 +135,17 @@ function registryErrors(
           message: `"${targetApparatus}" has no reading called "${r.id}"`,
         });
       }
+    }
+
+    if (
+      action.structure !== undefined &&
+      context.hasStructure &&
+      !context.hasStructure(subject, action.structure)
+    ) {
+      errors.push({
+        path: `steps[${String(i)}].action.structure`,
+        message: `"${action.structure}" is not a structure the ${subject} lab can show`,
+      });
     }
 
     const reactionId = step.outcome?.reactionId;
