@@ -102,6 +102,17 @@ describe('LabPracticalsService', () => {
       expect(report.valid).toBe(false);
       expect(report.errors).toContainEqual({ path: 'aim', message: 'is required' });
     });
+
+    it('rejects a lab subject the app has no engine for', () => {
+      const report = service.validateDefinition({ ...zincPracticalJson(), subject: 'maths' });
+      expect(report.valid).toBe(false);
+      expect(report.errors).toEqual([
+        {
+          path: 'subject',
+          message: '"maths" is not an available lab subject (available: chemistry, physics)',
+        },
+      ]);
+    });
   });
 
   describe('createPractical', () => {

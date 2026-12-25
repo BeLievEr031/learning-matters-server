@@ -60,6 +60,29 @@ export interface ValidationReport {
   summary?: { id: string; title: string; subject: string; grade: string; steps: number };
 }
 
+/**
+ * Lab engines the app can run. A practical's JSON `subject` must be one of
+ * these; add an id here when the frontend gains a new engine (e.g. biology).
+ */
+export const LAB_ENGINES: readonly string[] = ['chemistry', 'physics'];
+
+/** Schema check plus: does the app have an engine for this practical? */
+function checkDefinition(raw: unknown): ReturnType<typeof validatePractical> {
+  const result = validatePractical(raw);
+  if (result.ok && !LAB_ENGINES.includes(result.practical.subject)) {
+    return {
+      ok: false,
+      errors: [
+        {
+          path: 'subject',
+          message: `"${result.practical.subject}" is not an available lab subject (available: ${LAB_ENGINES.join(', ')})`,
+        },
+      ],
+    };
+  }
+  return result;
+}
+
 /** Thrown for invalid practical JSON; `details.errors` lists each problem with its JSON path. */
 function invalidDefinition(errors: PracticalValidationError[]): BadRequestError {
   return new BadRequestError('The practical JSON is not valid', { errors });
@@ -81,7 +104,7 @@ export class LabPracticalsService {
 
   /** Checks a practical JSON without saving (structure and internal references). */
   validateDefinition(raw: unknown): ValidationReport {
-    const result = validatePractical(raw);
+    const result = checkDefinition(raw);
     if (!result.ok) return { valid: false, errors: result.errors };
     const p = result.practical;
     return {
@@ -98,7 +121,7 @@ export class LabPracticalsService {
   }
 
   private parseDefinition(raw: unknown): Practical {
-    const result = validatePractical(raw);
+    const result = checkDefinition(raw);
     if (!result.ok) throw invalidDefinition(result.errors);
     return result.practical;
   }
