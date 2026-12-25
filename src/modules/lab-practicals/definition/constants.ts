@@ -1,4 +1,4 @@
-// Copied from admins-frontend/admins-frontend/src/features/virtual-lab/core/schema/constants.ts. Keep both copies in sync.
+// Copied from admins-frontend/src/features/virtual-lab/core/schema/constants.ts. Keep both copies in sync.
 
 /**
  * Shared vocabulary of the virtual lab. Subject-agnostic.
@@ -24,6 +24,13 @@ export const ACTION_TYPES = [
   'test',
   'wait',
   'observe',
+  // Physics
+  'circuit',
+  'set',
+  'switch',
+  'read',
+  'time',
+  'position',
 ] as const;
 export type ActionType = (typeof ACTION_TYPES)[number];
 
@@ -44,7 +51,19 @@ export type ChemicalState = (typeof CHEMICAL_STATES)[number];
 export const HAZARDS = ['none', 'irritant', 'corrosive', 'flammable', 'toxic'] as const;
 export type Hazard = (typeof HAZARDS)[number];
 
-type ActionField = 'source' | 'target' | 'tool' | 'quantity' | 'duration' | 'options';
+type ActionField =
+  | 'source'
+  | 'target'
+  | 'tool'
+  | 'quantity'
+  | 'duration'
+  | 'options'
+  | 'circuit'
+  | 'control'
+  | 'value'
+  | 'readout'
+  | 'count'
+  | 'until';
 
 /**
  * What each action type needs in a step definition. Used by schema validation
@@ -57,7 +76,10 @@ export const ACTION_RULES: Record<
   ActionType,
   { requires: ActionField[]; units?: Unit[]; description: string }
 > = {
-  place: { requires: ['source', 'target'], description: 'Move apparatus onto/into another' },
+  place: {
+    requires: ['source', 'target'],
+    description: 'Move apparatus onto/into another',
+  },
   pour: {
     requires: ['source', 'target', 'quantity'],
     units: ['ml'],
@@ -83,8 +105,14 @@ export const ACTION_RULES: Record<
     units: ['ml'],
     description: 'Add from a burette dropwise until a volume or the endpoint',
   },
-  heat: { requires: ['target', 'duration'], description: 'Heat a target with a burner' },
-  stir: { requires: ['target', 'tool', 'duration'], description: 'Stir a target with a glass rod' },
+  heat: {
+    requires: ['target', 'duration'],
+    description: 'Heat a target with a burner',
+  },
+  stir: {
+    requires: ['target', 'tool', 'duration'],
+    description: 'Stir a target with a glass rod',
+  },
   filter: {
     requires: ['source', 'target'],
     description: 'Pour through a funnel with filter paper',
@@ -97,8 +125,38 @@ export const ACTION_RULES: Record<
     requires: ['tool', 'target'],
     description: 'Bring a tool (e.g. burning splinter) to a target',
   },
-  wait: { requires: ['duration'], description: 'Wait for a reaction to proceed' },
-  observe: { requires: ['options'], description: 'Choose the correct observation' },
+  wait: {
+    requires: ['duration'],
+    description: 'Wait for a reaction to proceed',
+  },
+  observe: {
+    requires: ['options'],
+    description: 'Choose the correct observation',
+  },
+  circuit: {
+    requires: ['circuit'],
+    description: 'Wire the parts so the circuit has the required series loop and parallel parts',
+  },
+  set: {
+    requires: ['target', 'control', 'value'],
+    description: 'Set a control to a value',
+  },
+  switch: {
+    requires: ['target'],
+    description: 'Turn a key or switch on or off',
+  },
+  read: {
+    requires: ['target', 'readout'],
+    description: 'Read an instrument and enter the value',
+  },
+  time: {
+    requires: ['target', 'tool', 'count'],
+    description: 'Time a number of oscillations with a stopwatch',
+  },
+  position: {
+    requires: ['target', 'control', 'until'],
+    description: 'Move an item until a reading reaches a level (e.g. a sharp image)',
+  },
 };
 
 export const LIQUID_UNITS: readonly Unit[] = ['ml'];

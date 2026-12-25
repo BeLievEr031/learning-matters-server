@@ -1,4 +1,4 @@
-// Copied from admins-frontend/admins-frontend/src/features/virtual-lab/core/schema/validate-practical.ts. Keep both copies in sync.
+// Copied from admins-frontend/src/features/virtual-lab/core/schema/validate-practical.ts. Keep both copies in sync.
 
 import type { z } from 'zod';
 import { CURRENT_SCHEMA_VERSION, practicalSchema } from './practical.schema.js';
@@ -22,6 +22,9 @@ export interface PracticalValidationContext {
   hasApparatus(apparatusId: string): boolean;
   hasChemical(subjectId: string, chemicalId: string): boolean;
   hasReaction(subjectId: string, reactionId: string): boolean;
+  /** Optional (physics): does this apparatus have a control / readout with this id? */
+  hasControl?: (apparatusId: string, control: string) => boolean;
+  hasReadout?: (apparatusId: string, readout: string) => boolean;
 }
 
 export function formatPath(path: readonly PropertyKey[]): string {
@@ -55,7 +58,10 @@ function registryErrors(
   const subject = practical.subject;
 
   if (!context.isSubject(subject)) {
-    errors.push({ path: 'subject', message: `"${subject}" is not an available lab subject` });
+    errors.push({
+      path: 'subject',
+      message: `"${subject}" is not an available lab subject`,
+    });
     return errors;
   }
 
@@ -85,7 +91,50 @@ function registryErrors(
     }
   });
 
+  const apparatusOf = new Map(practical.apparatus.map((a) => [a.instanceId, a.apparatusId]));
+  const { hasControl, hasReadout } = context;
+  if (hasControl) {
+    practical.apparatus.forEach((a, i) => {
+      for (const control of Object.keys(a.settings ?? {})) {
+        if (!hasControl(a.apparatusId, control)) {
+          errors.push({
+            path: `apparatus[${String(i)}].settings.${control}`,
+            message: `"${a.apparatusId}" has no control called "${control}"`,
+          });
+        }
+      }
+    });
+  }
+
   practical.steps.forEach((step, i) => {
+    const { action } = step;
+    const targetApparatus = action.target ? apparatusOf.get(action.target) : undefined;
+    if (
+      targetApparatus &&
+      action.control &&
+      hasControl &&
+      !hasControl(targetApparatus, action.control)
+    ) {
+      errors.push({
+        path: `steps[${String(i)}].action.control`,
+        message: `"${targetApparatus}" has no control called "${action.control}"`,
+      });
+    }
+    const readouts = [
+      ...(action.readout ? [{ id: action.readout, path: 'readout' }] : []),
+      ...(typeof action.until === 'object'
+        ? [{ id: action.until.readout, path: 'until.readout' }]
+        : []),
+    ];
+    for (const r of readouts) {
+      if (targetApparatus && hasReadout && !hasReadout(targetApparatus, r.id)) {
+        errors.push({
+          path: `steps[${String(i)}].action.${r.path}`,
+          message: `"${targetApparatus}" has no reading called "${r.id}"`,
+        });
+      }
+    }
+
     const reactionId = step.outcome?.reactionId;
     if (reactionId !== undefined && !context.hasReaction(subject, reactionId)) {
       errors.push({
@@ -106,13 +155,19 @@ export function validatePractical(
   context?: PracticalValidationContext,
 ): PracticalValidationResult {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-    return { ok: false, errors: [{ path: '', message: 'Practical must be a JSON object' }] };
+    return {
+      ok: false,
+      errors: [{ path: '', message: 'Practical must be a JSON object' }],
+    };
   }
 
   const doc = raw as Record<string, unknown>;
   const version = doc.schemaVersion;
   if (version === undefined) {
-    return { ok: false, errors: [{ path: 'schemaVersion', message: 'is required' }] };
+    return {
+      ok: false,
+      errors: [{ path: 'schemaVersion', message: 'is required' }],
+    };
   }
   if (typeof version !== 'number' || version > CURRENT_SCHEMA_VERSION || version < 1) {
     return {
@@ -149,7 +204,10 @@ export function validatePracticalJson(
     raw = JSON.parse(json) as unknown;
   } catch (error) {
     const detail = error instanceof Error ? error.message : 'unknown error';
-    return { ok: false, errors: [{ path: '', message: `Invalid JSON: ${detail}` }] };
+    return {
+      ok: false,
+      errors: [{ path: '', message: `Invalid JSON: ${detail}` }],
+    };
   }
   return validatePractical(raw, context);
 }
