@@ -64,7 +64,7 @@ export interface ValidationReport {
  * Lab engines the app can run. A practical's JSON `subject` must be one of
  * these; add an id here when the frontend gains a new engine (e.g. biology).
  */
-export const LAB_ENGINES: readonly string[] = ['chemistry', 'physics'];
+export const LAB_ENGINES: readonly string[] = ['chemistry', 'physics', 'biology'];
 
 /** Schema check plus: does the app have an engine for this practical? */
 function checkDefinition(raw: unknown): ReturnType<typeof validatePractical> {

@@ -109,9 +109,16 @@ describe('LabPracticalsService', () => {
       expect(report.errors).toEqual([
         {
           path: 'subject',
-          message: '"maths" is not an available lab subject (available: chemistry, physics)',
+          message:
+            '"maths" is not an available lab subject (available: chemistry, physics, biology)',
         },
       ]);
+    });
+
+    it('accepts a biology practical', () => {
+      const report = service.validateDefinition({ ...zincPracticalJson(), subject: 'biology' });
+      expect(report.valid).toBe(true);
+      expect(report.summary?.subject).toBe('biology');
     });
   });
 
