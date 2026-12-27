@@ -5,6 +5,7 @@ import { createApp } from '../../src/app.js';
 import { env } from '../../src/config/env.js';
 import { schoolsRepository } from '../../src/modules/schools/schools.repository.js';
 import { teachersRepository } from '../../src/modules/teachers/teachers.repository.js';
+import { usersRepository } from '../../src/modules/users/users.repository.js';
 import { teacherAssignmentsRepository } from '../../src/modules/teacher-assignments/teacher-assignments.repository.js';
 import type { School } from '../../src/db/schema/schools.js';
 import type { Teacher } from '../../src/db/schema/teachers.js';
@@ -68,7 +69,23 @@ describe('Teachers Integration Tests', () => {
       vi.spyOn(schoolsRepository, 'findById').mockResolvedValue(schoolA);
       vi.spyOn(teachersRepository, 'findBySchoolAndEmployeeId').mockResolvedValue(null);
       vi.spyOn(teachersRepository, 'findBySchoolAndEmail').mockResolvedValue(null);
-      vi.spyOn(teachersRepository, 'create').mockResolvedValue(teacherA);
+      // Creating a teacher also creates their login account (no userId sent).
+      vi.spyOn(usersRepository, 'findByEmail').mockResolvedValue(null);
+      const createUser = vi.spyOn(usersRepository, 'create').mockResolvedValue({
+        id: '22222222-2222-4222-8222-222222222222',
+        email: 'john@alpha.edu',
+        role: 'teacher',
+        schoolId: schoolA.id,
+        firstName: 'John',
+        lastName: 'Doe',
+        phone: null,
+        status: 'active',
+        isActive: true,
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+        updatedAt: new Date('2026-01-01T00:00:00Z'),
+        deletedAt: null,
+      });
+      const createTeacher = vi.spyOn(teachersRepository, 'create').mockResolvedValue(teacherA);
 
       const res = await request(app)
         .post(`/api/v1/schools/${schoolA.id}/teachers`)
@@ -82,6 +99,14 @@ describe('Teachers Integration Tests', () => {
 
       expect(res.status).toBe(201);
       expect((res.body as { data: Teacher }).data.employeeId).toBe('EMP-001');
+      expect(createUser).toHaveBeenCalledWith(
+        expect.objectContaining({ email: 'john@alpha.edu', role: 'teacher', schoolId: schoolA.id }),
+        expect.anything(),
+      );
+      expect(createTeacher).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: '22222222-2222-4222-8222-222222222222' }),
+        expect.anything(),
+      );
     });
 
     it('denies school admin from creating teacher in another school (403 Forbidden)', async () => {
