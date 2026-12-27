@@ -1,0 +1,4219 @@
+{
+  "info": {
+    "_postman_id": "01700c9a-4dcd-5b18-8cd8-ebb1d390c2bb",
+    "name": "Learning Matters API",
+    "description": "Every route of the Learning Matters backend, generated from the server's own route table and Zod validation, so bodies match what the server accepts.\n\n**Start here**\n1. Collection › Variables: set `baseUrl`, `email`, `password` (and `serviceKey` for AI service routes).\n2. Run **Auth › Login**. It saves `accessToken` and `refreshToken`; every request then sends `Authorization: Bearer {{accessToken}}`.\n3. Create requests save the new id (schoolId, gradeId, subjectId…) into variables, so later requests work without copying ids. Paste existing ids into Variables if you prefer.\n\nTo test as another role, change `email`/`password` and run Login again. The server also sets an accessToken cookie on login and prefers it over the header; Login overwrites both, so they stay in step.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string",
+      "description": "Server URL (PORT in .env)."
+    },
+    {
+      "key": "email",
+      "value": "superadmin@learning-matters.com",
+      "type": "string",
+      "description": "Login email: use the account whose role you want to test."
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string",
+      "description": "Login password for {{email}}."
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string",
+      "description": "Set automatically by Auth › Login / Refresh."
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string",
+      "description": "Set automatically by Auth › Login / Refresh."
+    },
+    {
+      "key": "serviceKey",
+      "value": "",
+      "type": "string",
+      "description": "One key from AI_SERVICE_API_KEYS in the server .env (AI service routes)."
+    },
+    {
+      "key": "metricsToken",
+      "value": "",
+      "type": "string",
+      "description": "METRICS_TOKEN from the server .env (GET /metrics)."
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string",
+      "description": "Set by Users › Create user, or paste one."
+    },
+    {
+      "key": "schoolId",
+      "value": "",
+      "type": "string",
+      "description": "Set by Schools › Create school, or paste one."
+    },
+    {
+      "key": "boardId",
+      "value": "",
+      "type": "string",
+      "description": "Set by Boards › Create board."
+    },
+    {
+      "key": "gradeId",
+      "value": "",
+      "type": "string",
+      "description": "Set by Grades › Create grade."
+    },
+    {
+      "key": "targetGradeId",
+      "value": "",
+      "type": "string",
+      "description": "Grade to move a student to (Students › Transfer)."
+    },
+    {
+      "key": "subjectId",
+      "value": "",
+      "type": "string",
+      "description": "Set by Subjects › Create subject in grade."
+    },
+    {
+      "key": "chapterId",
+      "value": "",
+      "type": "string",
+      "description": "Set by Chapters › Create chapter."
+    },
+    {
+      "key": "teacherId",
+      "value": "",
+      "type": "string",
+      "description": "Set by Teachers › Create teacher."
+    },
+    {
+      "key": "studentId",
+      "value": "",
+      "type": "string",
+      "description": "Set by Students › Create student."
+    },
+    {
+      "key": "assignmentId",
+      "value": "",
+      "type": "string",
+      "description": "Set by Teacher assignments › Create."
+    },
+    {
+      "key": "materialId",
+      "value": "",
+      "type": "string",
+      "description": "Set by Chapter materials › Create."
+    },
+    {
+      "key": "noteId",
+      "value": "",
+      "type": "string",
+      "description": "Set by Chapter notes › Create."
+    },
+    {
+      "key": "practicalId",
+      "value": "",
+      "type": "string",
+      "description": "Set by Lab practicals › Upload."
+    },
+    {
+      "key": "topicId",
+      "value": "phy-10-ohms-law",
+      "type": "string",
+      "description": "Topic id of a taught material (set by Taught materials › Upload)."
+    },
+    {
+      "key": "studyNoteId",
+      "value": "",
+      "type": "string",
+      "description": "Set by Study notes › Generate."
+    },
+    {
+      "key": "auditLogId",
+      "value": "",
+      "type": "string",
+      "description": "Paste an id from Audit logs › List."
+    }
+  ],
+  "item": [
+    {
+      "name": "Health & docs",
+      "description": "Liveness/readiness probes, metrics and the OpenAPI document. No login.",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Auth:** none."
+          }
+        },
+        {
+          "name": "GET /healthz",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/healthz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "healthz"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Auth:** none."
+          }
+        },
+        {
+          "name": "GET /live",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/live",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "live"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Auth:** none."
+          }
+        },
+        {
+          "name": "GET /ready",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ready",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ready"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Auth:** none."
+          }
+        },
+        {
+          "name": "GET /metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/metrics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{metricsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "**Auth:** `Authorization: Bearer {{metricsToken}}` (METRICS_TOKEN), or none from localhost in development."
+          }
+        },
+        {
+          "name": "OpenAPI document",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/openapi.json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "openapi.json"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Auth:** none."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "description": "Run **Login** first: it saves {{accessToken}} and {{refreshToken}}, which every other request uses.",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new.user@example.com\",\n  \"password\": \"Password@12345\",\n  \"role\": \"student\",\n  \"schoolId\": \"{{schoolId}}\",\n  \"firstName\": \"Asha\",\n  \"lastName\": \"Verma\",\n  \"phone\": \"9876543210\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Auth:** none.\n\n**Body fields:**\n- `email` (string, email) **required**\n- `password` (string) **required**\n- `role` (string, one of: super_admin, admin, principal, class_teacher, teacher, student, default \"student\")\n- `schoolId` (string, uuid)\n- `firstName` (string, max 100 chars)\n- `lastName` (string, max 100 chars)\n- `phone` (string, max 30 chars)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const tokens = body.tokens || body.data?.tokens || body;",
+                  "if (tokens.accessToken) pm.collectionVariables.set('accessToken', tokens.accessToken);",
+                  "if (tokens.refreshToken) pm.collectionVariables.set('refreshToken', tokens.refreshToken);",
+                  "pm.test('tokens saved', () => pm.expect(pm.collectionVariables.get('accessToken')).to.not.be.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Auth:** none.\n\n**Body fields:**\n- `email` (string, email) **required**\n- `password` (string) **required**"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const tokens = body.tokens || body.data?.tokens || body;",
+                  "if (tokens.accessToken) pm.collectionVariables.set('accessToken', tokens.accessToken);",
+                  "if (tokens.refreshToken) pm.collectionVariables.set('refreshToken', tokens.refreshToken);",
+                  "pm.test('tokens saved', () => pm.expect(pm.collectionVariables.get('accessToken')).to.not.be.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh tokens",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Auth:** none.\n\n**Body fields:**\n- `refreshToken` (string)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const tokens = body.tokens || body.data?.tokens || body;",
+                  "if (tokens.accessToken) pm.collectionVariables.set('accessToken', tokens.accessToken);",
+                  "if (tokens.refreshToken) pm.collectionVariables.set('refreshToken', tokens.refreshToken);",
+                  "pm.test('tokens saved', () => pm.expect(pm.collectionVariables.get('accessToken')).to.not.be.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Auth:** none.\n\n**Body fields:**\n- `refreshToken` (string)"
+          }
+        },
+        {
+          "name": "Logout from all devices",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout-all"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user."
+          }
+        },
+        {
+          "name": "Current user (auth)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "",
+      "item": [
+        {
+          "name": "My user account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user."
+          }
+        },
+        {
+          "name": "Update my account",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new.user@example.com\",\n  \"role\": \"super_admin\",\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user.\n\n**Body fields:**\n- `email` (string, email)\n- `role` (string, one of: super_admin, admin, principal, class_teacher, teacher, student)\n- `isActive` (boolean)"
+          }
+        },
+        {
+          "name": "List users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Query:** `limit`, `cursor`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Create user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new.user@example.com\",\n  \"password\": \"Password@12345\",\n  \"role\": \"student\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Auth:** none.\n\n⚠️ This route currently has no login check in the server code.\n\n**Body fields:**\n- `email` (string, email) **required**\n- `password` (string) **required**\n- `role` (string, one of: super_admin, admin, principal, class_teacher, teacher, student, default \"student\")"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.id) pm.collectionVariables.set('userId', d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user."
+          }
+        },
+        {
+          "name": "Update user",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new.user@example.com\",\n  \"role\": \"super_admin\",\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user.\n\n**Body fields:**\n- `email` (string, email)\n- `role` (string, one of: super_admin, admin, principal, class_teacher, teacher, student)\n- `isActive` (boolean)"
+          }
+        },
+        {
+          "name": "Delete user",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Schools",
+      "description": "Schools, plus a school's boards, teachers and principal.",
+      "item": [
+        {
+          "name": "Create board (school)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools/{{schoolId}}/boards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools",
+                "{{schoolId}}",
+                "boards"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Example name\",\n  \"code\": \"CODE1\",\n  \"description\": \"Short description\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Body fields:**\n- `name` (string, max 255 chars) **required**\n- `code` (string, max 50 chars) **required**\n- `description` (string, max 1000 chars)\n- `status` (string, one of: active, inactive, archived, default \"active\")"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.id) pm.collectionVariables.set('boardId', d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List boards (school)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools/{{schoolId}}/boards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools",
+                "{{schoolId}}",
+                "boards"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "status",
+                  "value": "active",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Query:** `limit`, `cursor`, `status`, `search`, `sortBy`, `sortOrder`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Create teacher (school)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools/{{schoolId}}/teachers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools",
+                "{{schoolId}}",
+                "teachers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": \"EMP001\",\n  \"firstName\": \"Asha\",\n  \"lastName\": \"Verma\",\n  \"email\": \"new.user@example.com\",\n  \"phone\": \"9876543210\",\n  \"userId\": \"{{userId}}\",\n  \"joiningDate\": \"2026-12-27\",\n  \"qualification\": \"M.Sc. Physics\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Body fields:**\n- `employeeId` (string, max 50 chars) **required**\n- `firstName` (string, max 100 chars) **required**\n- `lastName` (string, max 100 chars) **required**\n- `email` (string, email, max 255 chars) **required**\n- `phone` (string, max 20 chars)\n- `userId` (string, uuid)\n- `joiningDate` (any)\n- `qualification` (string, max 255 chars)\n- `status` (string, one of: active, inactive, on_leave, terminated, default \"active\")"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.id) pm.collectionVariables.set('teacherId', d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List teachers (school)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools/{{schoolId}}/teachers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools",
+                "{{schoolId}}",
+                "teachers"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "status",
+                  "value": "active",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Query:** `limit`, `cursor`, `status`, `search`, `sortBy`, `sortOrder`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Get principal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools/{{schoolId}}/principal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools",
+                "{{schoolId}}",
+                "principal"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal."
+          }
+        },
+        {
+          "name": "Set principal",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools/{{schoolId}}/principal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools",
+                "{{schoolId}}",
+                "principal"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"employeeId\": \"EMP001\",\n  \"firstName\": \"Asha\",\n  \"lastName\": \"Verma\",\n  \"email\": \"new.user@example.com\",\n  \"phone\": \"9876543210\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Body fields:**\n- `userId` (string, uuid) **required**\n- `employeeId` (string, max 50 chars) **required**\n- `firstName` (string, max 100 chars) **required**\n- `lastName` (string, max 100 chars) **required**\n- `email` (string, email, max 255 chars) **required**\n- `phone` (string, max 20 chars)\n- `status` (string, one of: active, inactive, default \"active\")"
+          }
+        },
+        {
+          "name": "Create school",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Example name\",\n  \"code\": \"CODE1\",\n  \"address\": \"12 MG Road\",\n  \"city\": \"Bengaluru\",\n  \"state\": \"Karnataka\",\n  \"country\": \"India\",\n  \"phone\": \"9876543210\",\n  \"email\": \"new.user@example.com\",\n  \"website\": \"https://example.com\",\n  \"logoUrl\": \"https://example.com\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin.\n\n**Body fields:**\n- `name` (string, max 255 chars) **required**\n- `code` (string, max 50 chars) **required**\n- `address` (string)\n- `city` (string)\n- `state` (string)\n- `country` (string)\n- `phone` (string)\n- `email` (string, email)\n- `website` (string, uri)\n- `logoUrl` (string, uri)\n- `status` (string, one of: active, inactive, suspended, default \"active\")"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.id) pm.collectionVariables.set('schoolId', d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List schools",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "status",
+                  "value": "active",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin.\n\n**Query:** `limit`, `cursor`, `status`, `search`, `sortBy`, `sortOrder`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Get school",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools/{{schoolId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools",
+                "{{schoolId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal."
+          }
+        },
+        {
+          "name": "Update school",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools/{{schoolId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools",
+                "{{schoolId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Example name\",\n  \"code\": \"CODE1\",\n  \"address\": \"12 MG Road\",\n  \"city\": \"Bengaluru\",\n  \"state\": \"Karnataka\",\n  \"country\": \"India\",\n  \"phone\": \"9876543210\",\n  \"email\": \"new.user@example.com\",\n  \"website\": \"https://example.com\",\n  \"logoUrl\": \"https://example.com\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin.\n\n**Body fields:**\n- `name` (string, max 255 chars)\n- `code` (string, max 50 chars)\n- `address` (string/null)\n- `city` (string/null)\n- `state` (string/null)\n- `country` (string/null)\n- `phone` (string/null)\n- `email` (string, email)\n- `website` (string, uri)\n- `logoUrl` (string, uri)\n- `status` (string, one of: active, inactive, suspended)"
+          }
+        },
+        {
+          "name": "Delete school",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schools/{{schoolId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schools",
+                "{{schoolId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Boards",
+      "description": "",
+      "item": [
+        {
+          "name": "Create grade (board)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/boards/{{boardId}}/grades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "boards",
+                "{{boardId}}",
+                "grades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Example name\",\n  \"code\": \"CODE1\",\n  \"gradeNumber\": 10,\n  \"section\": \"A\",\n  \"capacity\": 40,\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Body fields:**\n- `name` (string, max 255 chars) **required**\n- `code` (string, max 50 chars) **required**\n- `gradeNumber` (integer) **required**\n- `section` (string, max 50 chars)\n- `capacity` (integer)\n- `status` (string, one of: active, inactive, archived, default \"active\")"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.id) pm.collectionVariables.set('gradeId', d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List grades (board)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/boards/{{boardId}}/grades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "boards",
+                "{{boardId}}",
+                "grades"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "status",
+                  "value": "active",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "section",
+                  "value": "A",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "gradeNumber",
+                  "value": "10",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher.\n\n**Query:** `limit`, `cursor`, `status`, `section`, `gradeNumber`, `search`, `sortBy`, `sortOrder`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Get board",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/boards/{{boardId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "boards",
+                "{{boardId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal."
+          }
+        },
+        {
+          "name": "Update board",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/boards/{{boardId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "boards",
+                "{{boardId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Example name\",\n  \"code\": \"CODE1\",\n  \"description\": \"Short description\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Body fields:**\n- `name` (string, max 255 chars)\n- `code` (string, max 50 chars)\n- `description` (string, max 1000 chars)\n- `status` (string, one of: active, inactive, archived)"
+          }
+        },
+        {
+          "name": "Delete board",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/boards/{{boardId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "boards",
+                "{{boardId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Grades",
+      "description": "Grades, plus a grade's subjects, students, teachers and class teacher.",
+      "item": [
+        {
+          "name": "Add subject to grade",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/grades/{{gradeId}}/subjects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "grades",
+                "{{gradeId}}",
+                "subjects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subjectId\": \"{{subjectId}}\",\n  \"name\": \"Example name\",\n  \"code\": \"CODE1\",\n  \"description\": \"Short description\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Body fields:**\n- `subjectId` (string, uuid)\n- `name` (string, max 255 chars)\n- `code` (string, max 50 chars)\n- `description` (string, max 1000 chars)\n- `status` (string, one of: active, inactive, archived)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.id) pm.collectionVariables.set('subjectId', d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List subjects (grade)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/grades/{{gradeId}}/subjects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "grades",
+                "{{gradeId}}",
+                "subjects"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "status",
+                  "value": "active",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher.\n\n**Query:** `limit`, `cursor`, `status`, `search`, `sortBy`, `sortOrder`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Remove subject from grade",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/grades/{{gradeId}}/subjects/{{subjectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "grades",
+                "{{gradeId}}",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin."
+          }
+        },
+        {
+          "name": "Create student (grade)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/grades/{{gradeId}}/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "grades",
+                "{{gradeId}}",
+                "students"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admissionNumber\": \"ADM001\",\n  \"firstName\": \"Asha\",\n  \"lastName\": \"Verma\",\n  \"dateOfBirth\": \"2010-05-14\",\n  \"gender\": \"male\",\n  \"email\": \"new.user@example.com\",\n  \"phone\": \"9876543210\",\n  \"guardianName\": \"Ramesh Verma\",\n  \"guardianPhone\": \"9876543211\",\n  \"guardianEmail\": \"parent@example.com\",\n  \"address\": \"12 MG Road\",\n  \"userId\": \"{{userId}}\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Body fields:**\n- `admissionNumber` (string, max 50 chars) **required**\n- `firstName` (string, max 100 chars) **required**\n- `lastName` (string, max 100 chars) **required**\n- `dateOfBirth` (any)\n- `gender` (string, one of: male, female, other)\n- `email` (string, email, max 255 chars)\n- `phone` (string, max 20 chars)\n- `guardianName` (string, max 200 chars)\n- `guardianPhone` (string, max 20 chars)\n- `guardianEmail` (string, email, max 255 chars)\n- `address` (string, max 500 chars)\n- `userId` (string, uuid)\n- `status` (string, one of: active, inactive, transferred, graduated, suspended, default \"active\")"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.id) pm.collectionVariables.set('studentId', d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List students (grade)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/grades/{{gradeId}}/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "grades",
+                "{{gradeId}}",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "status",
+                  "value": "active",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "gender",
+                  "value": "male",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher.\n\n**Query:** `limit`, `cursor`, `status`, `gender`, `search`, `sortBy`, `sortOrder`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "List teachers (grade)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/grades/{{gradeId}}/teachers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "grades",
+                "{{gradeId}}",
+                "teachers"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher."
+          }
+        },
+        {
+          "name": "Get grade",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/grades/{{gradeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "grades",
+                "{{gradeId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher."
+          }
+        },
+        {
+          "name": "Update grade",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/grades/{{gradeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "grades",
+                "{{gradeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Example name\",\n  \"code\": \"CODE1\",\n  \"gradeNumber\": 10,\n  \"section\": \"A\",\n  \"capacity\": 40,\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Body fields:**\n- `name` (string, max 255 chars)\n- `code` (string, max 50 chars)\n- `gradeNumber` (integer)\n- `section` (string, max 50 chars)\n- `capacity` (integer)\n- `status` (string, one of: active, inactive, archived)"
+          }
+        },
+        {
+          "name": "Set class teacher",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/grades/{{gradeId}}/class-teacher",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "grades",
+                "{{gradeId}}",
+                "class-teacher"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"teacherId\": \"{{teacherId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Body fields:**\n- `teacherId` (string, uuid) **required**"
+          }
+        },
+        {
+          "name": "Get class teacher",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/grades/{{gradeId}}/class-teacher",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "grades",
+                "{{gradeId}}",
+                "class-teacher"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher."
+          }
+        },
+        {
+          "name": "Delete grade",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/grades/{{gradeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "grades",
+                "{{gradeId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Subjects",
+      "description": "Subjects, plus a subject's chapters, teachers and lab practicals.",
+      "item": [
+        {
+          "name": "List teachers (subject)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subjects/{{subjectId}}/teachers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subjects",
+                "{{subjectId}}",
+                "teachers"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher."
+          }
+        },
+        {
+          "name": "Create chapter (subject)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subjects/{{subjectId}}/chapters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subjects",
+                "{{subjectId}}",
+                "chapters"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chapterNumber\": 1,\n  \"title\": \"Example title\",\n  \"description\": \"Short description\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Body fields:**\n- `chapterNumber` (integer) **required**\n- `title` (string, max 255 chars) **required**\n- `description` (string, max 2000 chars)\n- `status` (string, one of: active, inactive, archived, default \"active\")"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.id) pm.collectionVariables.set('chapterId', d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List chapters (subject)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subjects/{{subjectId}}/chapters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subjects",
+                "{{subjectId}}",
+                "chapters"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "status",
+                  "value": "active",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "chapterNumber",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "asc",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher, student.\n\n**Query:** `limit`, `cursor`, `status`, `search`, `sortBy`, `sortOrder`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Reorder chapters",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subjects/{{subjectId}}/chapters/reorder",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subjects",
+                "{{subjectId}}",
+                "chapters",
+                "reorder"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chapters\": [\n    {\n      \"id\": \"00000000-0000-4000-8000-000000000000\",\n      \"chapterNumber\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Body fields:**\n- `chapters` (array) **required**"
+          }
+        },
+        {
+          "name": "Get chapter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subjects/{{subjectId}}/chapters/{{chapterId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subjects",
+                "{{subjectId}}",
+                "chapters",
+                "{{chapterId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher, student."
+          }
+        },
+        {
+          "name": "Update chapter",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subjects/{{subjectId}}/chapters/{{chapterId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subjects",
+                "{{subjectId}}",
+                "chapters",
+                "{{chapterId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chapterNumber\": 1,\n  \"title\": \"Example title\",\n  \"description\": \"Short description\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Body fields:**\n- `chapterNumber` (integer)\n- `title` (string, max 255 chars)\n- `description` (string, max 2000 chars)\n- `status` (string, one of: active, inactive, archived)"
+          }
+        },
+        {
+          "name": "Delete chapter",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subjects/{{subjectId}}/chapters/{{chapterId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subjects",
+                "{{subjectId}}",
+                "chapters",
+                "{{chapterId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin."
+          }
+        },
+        {
+          "name": "List practicals (subject)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subjects/{{subjectId}}/practicals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subjects",
+                "{{subjectId}}",
+                "practicals"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "gradeId",
+                  "value": "{{gradeId}}",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "status",
+                  "value": "draft",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher.\n\n**Query:** `limit`, `cursor`, `gradeId`, `status`, `search`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Get subject",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subjects/{{subjectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher."
+          }
+        },
+        {
+          "name": "Update subject",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subjects/{{subjectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Example name\",\n  \"code\": \"CODE1\",\n  \"description\": \"Short description\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Body fields:**\n- `name` (string, max 255 chars)\n- `code` (string, max 50 chars)\n- `description` (string, max 1000 chars)\n- `status` (string, one of: active, inactive, archived)"
+          }
+        },
+        {
+          "name": "Delete subject",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subjects/{{subjectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subjects",
+                "{{subjectId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chapters",
+      "description": "Chapters, plus chapter materials and chapter notes (file uploads).",
+      "item": [
+        {
+          "name": "Create material (chapter)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chapters/{{chapterId}}/materials",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chapters",
+                "{{chapterId}}",
+                "materials"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pick a file (PDF, image or document)."
+                },
+                {
+                  "key": "title",
+                  "value": "Example title",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Short description",
+                  "type": "text"
+                },
+                {
+                  "key": "materialType",
+                  "value": "document",
+                  "type": "text"
+                },
+                {
+                  "key": "externalUrl",
+                  "value": "https://example.com",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher, class_teacher, admin, super_admin.\n\n**Body:** multipart form-data with the file in `file`.\n\n**Body fields:**\n- `title` (string, max 255 chars) **required**\n- `description` (string, max 2000 chars)\n- `materialType` (string, one of: document, worksheet, presentation, video_link, reference_link, default \"document\")\n- `externalUrl` (string, uri)\n- `fileUrl` (string)\n- `fileName` (string)\n- `fileSize` (integer)\n- `mimeType` (string)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.id) pm.collectionVariables.set('materialId', d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List materials (chapter)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chapters/{{chapterId}}/materials",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chapters",
+                "{{chapterId}}",
+                "materials"
+              ],
+              "query": [
+                {
+                  "key": "materialType",
+                  "value": "document",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher, student.\n\n**Query:** `materialType`, `search`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Get material",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chapters/{{chapterId}}/materials/{{materialId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chapters",
+                "{{chapterId}}",
+                "materials",
+                "{{materialId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher, student."
+          }
+        },
+        {
+          "name": "Delete material",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chapters/{{chapterId}}/materials/{{materialId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chapters",
+                "{{chapterId}}",
+                "materials",
+                "{{materialId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, teacher, class_teacher."
+          }
+        },
+        {
+          "name": "Create note (chapter)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chapters/{{chapterId}}/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chapters",
+                "{{chapterId}}",
+                "notes"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pick a file (PDF, image or document)."
+                },
+                {
+                  "key": "title",
+                  "value": "Example title",
+                  "type": "text"
+                },
+                {
+                  "key": "content",
+                  "value": "Note content",
+                  "type": "text"
+                },
+                {
+                  "key": "noteType",
+                  "value": "lecture_note",
+                  "type": "text"
+                },
+                {
+                  "key": "isPublished",
+                  "value": "true",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher, class_teacher, admin, super_admin.\n\n**Body:** multipart form-data with the file in `file`.\n\n**Body fields:**\n- `title` (string, max 255 chars) **required**\n- `content` (string)\n- `noteType` (string, one of: lecture_note, revision_summary, handwritten_note, study_guide, default \"lecture_note\")\n- `isPublished` (boolean)\n- `fileUrl` (string)\n- `fileName` (string)\n- `fileSize` (integer)\n- `mimeType` (string)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.id) pm.collectionVariables.set('noteId', d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List notes (chapter)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chapters/{{chapterId}}/notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chapters",
+                "{{chapterId}}",
+                "notes"
+              ],
+              "query": [
+                {
+                  "key": "noteType",
+                  "value": "lecture_note",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "isPublished",
+                  "value": "true",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher, student.\n\n**Query:** `noteType`, `isPublished`, `search`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Get note",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chapters/{{chapterId}}/notes/{{noteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chapters",
+                "{{chapterId}}",
+                "notes",
+                "{{noteId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher, student."
+          }
+        },
+        {
+          "name": "Update note",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chapters/{{chapterId}}/notes/{{noteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chapters",
+                "{{chapterId}}",
+                "notes",
+                "{{noteId}}"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pick a file (PDF, image or document)."
+                },
+                {
+                  "key": "title",
+                  "value": "Example title",
+                  "type": "text"
+                },
+                {
+                  "key": "content",
+                  "value": "Note content",
+                  "type": "text"
+                },
+                {
+                  "key": "noteType",
+                  "value": "lecture_note",
+                  "type": "text"
+                },
+                {
+                  "key": "isPublished",
+                  "value": "true",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher, class_teacher, admin, super_admin.\n\n**Body:** multipart form-data with the file in `file`.\n\n**Body fields:**\n- `title` (string, max 255 chars)\n- `content` (string)\n- `noteType` (string, one of: lecture_note, revision_summary, handwritten_note, study_guide)\n- `isPublished` (boolean)\n- `fileUrl` (string/null)\n- `fileName` (string/null)\n- `fileSize` (integer)\n- `mimeType` (string/null)"
+          }
+        },
+        {
+          "name": "Delete note",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chapters/{{chapterId}}/notes/{{noteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chapters",
+                "{{chapterId}}",
+                "notes",
+                "{{noteId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher, class_teacher, admin, super_admin."
+          }
+        },
+        {
+          "name": "Get chapter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chapters/{{chapterId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chapters",
+                "{{chapterId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher, student."
+          }
+        },
+        {
+          "name": "Update chapter",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chapters/{{chapterId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chapters",
+                "{{chapterId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chapterNumber\": 1,\n  \"title\": \"Example title\",\n  \"description\": \"Short description\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Body fields:**\n- `chapterNumber` (integer)\n- `title` (string, max 255 chars)\n- `description` (string, max 2000 chars)\n- `status` (string, one of: active, inactive, archived)"
+          }
+        },
+        {
+          "name": "Delete chapter",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chapters/{{chapterId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chapters",
+                "{{chapterId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Teachers",
+      "description": "",
+      "item": [
+        {
+          "name": "List assignments (teacher)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teachers/{{teacherId}}/assignments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teachers",
+                "{{teacherId}}",
+                "assignments"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher."
+          }
+        },
+        {
+          "name": "My grades (teacher)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teachers/me/grades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teachers",
+                "me",
+                "grades"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher, class_teacher."
+          }
+        },
+        {
+          "name": "My subjects (teacher)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teachers/me/subjects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teachers",
+                "me",
+                "subjects"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher, class_teacher."
+          }
+        },
+        {
+          "name": "My subjects in a grade",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teachers/me/grades/{{gradeId}}/subjects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teachers",
+                "me",
+                "grades",
+                "{{gradeId}}",
+                "subjects"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher, class_teacher."
+          }
+        },
+        {
+          "name": "My chapters in a subject",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teachers/me/subjects/{{subjectId}}/chapters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teachers",
+                "me",
+                "subjects",
+                "{{subjectId}}",
+                "chapters"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher, class_teacher."
+          }
+        },
+        {
+          "name": "My students (teacher)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teachers/me/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teachers",
+                "me",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "status",
+                  "value": "active",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "gender",
+                  "value": "male",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher, class_teacher.\n\n**Query:** `limit`, `cursor`, `status`, `gender`, `search`, `sortBy`, `sortOrder`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "My students in a grade",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teachers/me/grades/{{gradeId}}/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teachers",
+                "me",
+                "grades",
+                "{{gradeId}}",
+                "students"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "status",
+                  "value": "active",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "gender",
+                  "value": "male",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher, class_teacher.\n\n**Query:** `limit`, `cursor`, `status`, `gender`, `search`, `sortBy`, `sortOrder`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "List grades (teacher)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teachers/{{teacherId}}/grades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teachers",
+                "{{teacherId}}",
+                "grades"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher."
+          }
+        },
+        {
+          "name": "Get teacher",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teachers/{{teacherId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teachers",
+                "{{teacherId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher."
+          }
+        },
+        {
+          "name": "Update teacher",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teachers/{{teacherId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teachers",
+                "{{teacherId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": \"EMP001\",\n  \"firstName\": \"Asha\",\n  \"lastName\": \"Verma\",\n  \"email\": \"new.user@example.com\",\n  \"phone\": \"9876543210\",\n  \"userId\": \"{{userId}}\",\n  \"joiningDate\": \"2026-12-27\",\n  \"qualification\": \"M.Sc. Physics\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Body fields:**\n- `employeeId` (string, max 50 chars)\n- `firstName` (string, max 100 chars)\n- `lastName` (string, max 100 chars)\n- `email` (string, email, max 255 chars)\n- `phone` (string, max 20 chars)\n- `userId` (string, uuid)\n- `joiningDate` (any)\n- `qualification` (string, max 255 chars)\n- `status` (string, one of: active, inactive, on_leave, terminated)"
+          }
+        },
+        {
+          "name": "Delete teacher",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teachers/{{teacherId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teachers",
+                "{{teacherId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Students",
+      "description": "",
+      "item": [
+        {
+          "name": "My student profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "students",
+                "me"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** student."
+          }
+        },
+        {
+          "name": "My lab practicals (student)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students/me/lab-practicals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "students",
+                "me",
+                "lab-practicals"
+              ],
+              "query": [
+                {
+                  "key": "subjectId",
+                  "value": "{{subjectId}}",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** student.\n\n**Query:** `subjectId`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "My lab practical with JSON (student)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students/me/lab-practicals/{{practicalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "students",
+                "me",
+                "lab-practicals",
+                "{{practicalId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** student."
+          }
+        },
+        {
+          "name": "My subjects (student)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students/me/subjects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "students",
+                "me",
+                "subjects"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** student."
+          }
+        },
+        {
+          "name": "Get student",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "students",
+                "{{studentId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher, student."
+          }
+        },
+        {
+          "name": "Update student",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "students",
+                "{{studentId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admissionNumber\": \"ADM001\",\n  \"firstName\": \"Asha\",\n  \"lastName\": \"Verma\",\n  \"dateOfBirth\": \"2010-05-14\",\n  \"gender\": \"male\",\n  \"email\": \"new.user@example.com\",\n  \"phone\": \"9876543210\",\n  \"guardianName\": \"Ramesh Verma\",\n  \"guardianPhone\": \"9876543211\",\n  \"guardianEmail\": \"parent@example.com\",\n  \"address\": \"12 MG Road\",\n  \"userId\": \"{{userId}}\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Body fields:**\n- `admissionNumber` (string, max 50 chars)\n- `firstName` (string, max 100 chars)\n- `lastName` (string, max 100 chars)\n- `dateOfBirth` (any)\n- `gender` (string, one of: male, female, other)\n- `email` (string, email, max 255 chars)\n- `phone` (string, max 20 chars)\n- `guardianName` (string, max 200 chars)\n- `guardianPhone` (string, max 20 chars)\n- `guardianEmail` (string, email, max 255 chars)\n- `address` (string, max 500 chars)\n- `userId` (string, uuid)\n- `status` (string, one of: active, inactive, transferred, graduated, suspended)"
+          }
+        },
+        {
+          "name": "Transfer student to another grade",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students/{{studentId}}/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "students",
+                "{{studentId}}",
+                "transfer"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetGradeId\": \"{{targetGradeId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Body fields:**\n- `targetGradeId` (string, uuid) **required**"
+          }
+        },
+        {
+          "name": "Delete student",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/students/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "students",
+                "{{studentId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Teacher assignments",
+      "description": "Which teacher teaches which subject in which grade.",
+      "item": [
+        {
+          "name": "Create teacher assignment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teacher-assignments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teacher-assignments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"teacherId\": \"{{teacherId}}\",\n  \"gradeId\": \"{{gradeId}}\",\n  \"subjectId\": \"{{subjectId}}\",\n  \"effectiveDate\": \"2026-12-27\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Body fields:**\n- `teacherId` (string, uuid) **required**\n- `gradeId` (string, uuid) **required**\n- `subjectId` (string, uuid) **required**\n- `effectiveDate` (any)\n- `status` (string, one of: active, inactive, default \"active\")"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.id) pm.collectionVariables.set('assignmentId', d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List teacher assignments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teacher-assignments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teacher-assignments"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "teacherId",
+                  "value": "{{teacherId}}",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "gradeId",
+                  "value": "{{gradeId}}",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "subjectId",
+                  "value": "{{subjectId}}",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "status",
+                  "value": "active",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "schoolId",
+                  "value": "{{schoolId}}",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Query:** `limit`, `cursor`, `teacherId`, `gradeId`, `subjectId`, `status`, `schoolId`, `search`, `sortBy`, `sortOrder`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Get teacher assignment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teacher-assignments/{{assignmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teacher-assignments",
+                "{{assignmentId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher."
+          }
+        },
+        {
+          "name": "Update teacher assignment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teacher-assignments/{{assignmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teacher-assignments",
+                "{{assignmentId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\",\n  \"effectiveDate\": \"2026-12-27\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Body fields:**\n- `status` (string, one of: active, inactive)\n- `effectiveDate` (any)"
+          }
+        },
+        {
+          "name": "Delete teacher assignment",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teacher-assignments/{{assignmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teacher-assignments",
+                "{{assignmentId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Lab practicals",
+      "description": "Virtual lab practical JSON uploads (super admin).",
+      "item": [
+        {
+          "name": "Validate practical JSON (no save)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lab-practicals/validate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lab-practicals",
+                "validate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"definition\": {\n    \"schemaVersion\": 1,\n    \"id\": \"zinc-dilute-sulphuric-acid\",\n    \"title\": \"Reaction of zinc with dilute sulphuric acid\",\n    \"subject\": \"chemistry\",\n    \"grade\": \"Class 10\",\n    \"chapter\": \"Acids, Bases and Salts\",\n    \"aim\": \"To study the reaction of zinc with dilute sulphuric acid and to test the gas given off.\",\n    \"theory\": \"Reactive metals displace hydrogen from dilute acids: Zn + H₂SO₄ → ZnSO₄ + H₂. Hydrogen burns with a 'pop' sound when a burning splinter is brought near it.\",\n    \"estimatedTime\": 15,\n    \"apparatus\": [\n      {\n        \"instanceId\": \"burner\",\n        \"apparatusId\": \"bunsen-burner\",\n        \"position\": {\n          \"x\": 250,\n          \"y\": 590\n        }\n      },\n      {\n        \"instanceId\": \"splinter\",\n        \"apparatusId\": \"burning-splinter\",\n        \"label\": \"Splinter\",\n        \"position\": {\n          \"x\": 340,\n          \"y\": 596\n        }\n      },\n      {\n        \"instanceId\": \"stand\",\n        \"apparatusId\": \"test-tube-stand\",\n        \"position\": {\n          \"x\": 520,\n          \"y\": 575\n        }\n      },\n      {\n        \"instanceId\": \"tube\",\n        \"apparatusId\": \"test-tube\",\n        \"label\": \"Test tube\",\n        \"position\": {\n          \"x\": 450,\n          \"y\": 541\n        },\n        \"attachedTo\": \"stand\"\n      },\n      {\n        \"instanceId\": \"acid-bottle\",\n        \"apparatusId\": \"reagent-bottle\",\n        \"label\": \"Dil. H₂SO₄\",\n        \"position\": {\n          \"x\": 690,\n          \"y\": 575\n        }\n      },\n      {\n        \"instanceId\": \"zinc-jar\",\n        \"apparatusId\": \"reagent-jar\",\n        \"label\": \"Zinc\",\n        \"position\": {\n          \"x\": 780,\n          \"y\": 575\n        }\n      },\n      {\n        \"instanceId\": \"spatula\",\n        \"apparatusId\": \"spatula\",\n        \"position\": {\n          \"x\": 520,\n          \"y\": 596\n        }\n      }\n    ],\n    \"chemicals\": [\n      {\n        \"chemicalId\": \"h2so4-dilute\",\n        \"container\": \"acid-bottle\"\n      },\n      {\n        \"chemicalId\": \"zinc-granules\",\n        \"container\": \"zinc-jar\"\n      }\n    ],\n    \"steps\": [\n      {\n        \"id\": \"zinc\",\n        \"instruction\": \"Using the spatula, put 2 zinc granules into the test tube.\",\n        \"action\": {\n          \"type\": \"add\",\n          \"source\": \"zinc-jar\",\n          \"tool\": \"spatula\",\n          \"target\": \"tube\",\n          \"quantity\": {\n            \"value\": 2,\n            \"unit\": \"pieces\"\n          }\n        },\n        \"hints\": [\n          \"Drag the spatula onto the Zinc jar to scoop, then drag it onto the test tube.\",\n          \"Choose exactly 2 pieces in the Add box.\"\n        ],\n        \"outcome\": {\n          \"observation\": \"Two grey zinc granules lie at the bottom of the test tube.\"\n        }\n      },\n      {\n        \"id\": \"acid\",\n        \"instruction\": \"Pour about 5 ml of dilute sulphuric acid into the test tube.\",\n        \"action\": {\n          \"type\": \"pour\",\n          \"source\": \"acid-bottle\",\n          \"target\": \"tube\",\n          \"quantity\": {\n            \"value\": 5,\n            \"unit\": \"ml\",\n            \"tolerance\": 1\n          }\n        },\n        \"hints\": [\n          \"Drag the acid bottle onto the test tube, then hold the Pour button.\",\n          \"Release between 4 ml and 6 ml.\"\n        ],\n        \"outcome\": {\n          \"observation\": \"Bubbles of a colourless gas form on the surface of the zinc granules.\"\n        }\n      },\n      {\n        \"id\": \"observe-bubbles\",\n        \"instruction\": \"What do you see on the zinc granules?\",\n        \"action\": {\n          \"type\": \"observe\",\n          \"options\": [\n            {\n              \"id\": \"bubbles\",\n              \"text\": \"Bubbles of a colourless gas\"\n            },\n            {\n              \"id\": \"precipitate\",\n              \"text\": \"A white precipitate\"\n            },\n            {\n              \"id\": \"blue\",\n              \"text\": \"The acid turns blue\"\n            },\n            {\n              \"id\": \"none\",\n              \"text\": \"Nothing happens\"\n            }\n          ],\n          \"correctOptionId\": \"bubbles\"\n        },\n        \"hints\": [\n          \"Look closely at the granules at the bottom of the test tube.\"\n        ]\n      },\n      {\n        \"id\": \"test-gas\",\n        \"instruction\": \"Light the splinter in the burner flame and bring it to the mouth of the test tube.\",\n        \"action\": {\n          \"type\": \"test\",\n          \"tool\": \"splinter\",\n          \"target\": \"tube\"\n        },\n        \"hints\": [\n          \"Tap the Bunsen burner to light it, then drag the splinter onto the flame.\",\n          \"Now drag the burning splinter onto the test tube.\"\n        ],\n        \"outcome\": {\n          \"visual\": [\n            {\n              \"target\": \"tube\",\n              \"effects\": [\n                \"pop\"\n              ]\n            }\n          ],\n          \"observation\": \"The gas burns with a 'pop' sound.\"\n        }\n      },\n      {\n        \"id\": \"observe-gas\",\n        \"instruction\": \"Which gas was given off?\",\n        \"action\": {\n          \"type\": \"observe\",\n          \"options\": [\n            {\n              \"id\": \"h2\",\n              \"text\": \"Hydrogen (H₂)\"\n            },\n            {\n              \"id\": \"co2\",\n              \"text\": \"Carbon dioxide (CO₂)\"\n            },\n            {\n              \"id\": \"o2\",\n              \"text\": \"Oxygen (O₂)\"\n            }\n          ],\n          \"correctOptionId\": \"h2\"\n        },\n        \"hints\": [\n          \"Which gas burns with a pop sound?\"\n        ]\n      }\n    ],\n    \"conclusion\": \"Zinc reacts with dilute sulphuric acid to form zinc sulphate and hydrogen gas. Hydrogen burns with a 'pop' sound.\",\n    \"precautions\": [\n      \"Handle dilute sulphuric acid carefully.\",\n      \"Bring the burning splinter only near the mouth of the test tube, never inside it.\",\n      \"Keep your face away from the mouth of the test tube.\",\n      \"Use only small amounts of zinc and acid.\"\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin.\n\n**Body fields:**\n- `definition` (any) **required**"
+          }
+        },
+        {
+          "name": "Upload form options",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lab-practicals/form-options?schoolId={{schoolId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lab-practicals",
+                "form-options"
+              ],
+              "query": [
+                {
+                  "key": "schoolId",
+                  "value": "{{schoolId}}",
+                  "disabled": false,
+                  "description": "required"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin.\n\n**Query:** `schoolId` (required). Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Upload practical",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lab-practicals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lab-practicals"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"schoolId\": \"{{schoolId}}\",\n  \"subjectId\": \"{{subjectId}}\",\n  \"gradeIds\": [\n    \"{{gradeId}}\"\n  ],\n  \"definition\": {\n    \"schemaVersion\": 1,\n    \"id\": \"zinc-dilute-sulphuric-acid\",\n    \"title\": \"Reaction of zinc with dilute sulphuric acid\",\n    \"subject\": \"chemistry\",\n    \"grade\": \"Class 10\",\n    \"chapter\": \"Acids, Bases and Salts\",\n    \"aim\": \"To study the reaction of zinc with dilute sulphuric acid and to test the gas given off.\",\n    \"theory\": \"Reactive metals displace hydrogen from dilute acids: Zn + H₂SO₄ → ZnSO₄ + H₂. Hydrogen burns with a 'pop' sound when a burning splinter is brought near it.\",\n    \"estimatedTime\": 15,\n    \"apparatus\": [\n      {\n        \"instanceId\": \"burner\",\n        \"apparatusId\": \"bunsen-burner\",\n        \"position\": {\n          \"x\": 250,\n          \"y\": 590\n        }\n      },\n      {\n        \"instanceId\": \"splinter\",\n        \"apparatusId\": \"burning-splinter\",\n        \"label\": \"Splinter\",\n        \"position\": {\n          \"x\": 340,\n          \"y\": 596\n        }\n      },\n      {\n        \"instanceId\": \"stand\",\n        \"apparatusId\": \"test-tube-stand\",\n        \"position\": {\n          \"x\": 520,\n          \"y\": 575\n        }\n      },\n      {\n        \"instanceId\": \"tube\",\n        \"apparatusId\": \"test-tube\",\n        \"label\": \"Test tube\",\n        \"position\": {\n          \"x\": 450,\n          \"y\": 541\n        },\n        \"attachedTo\": \"stand\"\n      },\n      {\n        \"instanceId\": \"acid-bottle\",\n        \"apparatusId\": \"reagent-bottle\",\n        \"label\": \"Dil. H₂SO₄\",\n        \"position\": {\n          \"x\": 690,\n          \"y\": 575\n        }\n      },\n      {\n        \"instanceId\": \"zinc-jar\",\n        \"apparatusId\": \"reagent-jar\",\n        \"label\": \"Zinc\",\n        \"position\": {\n          \"x\": 780,\n          \"y\": 575\n        }\n      },\n      {\n        \"instanceId\": \"spatula\",\n        \"apparatusId\": \"spatula\",\n        \"position\": {\n          \"x\": 520,\n          \"y\": 596\n        }\n      }\n    ],\n    \"chemicals\": [\n      {\n        \"chemicalId\": \"h2so4-dilute\",\n        \"container\": \"acid-bottle\"\n      },\n      {\n        \"chemicalId\": \"zinc-granules\",\n        \"container\": \"zinc-jar\"\n      }\n    ],\n    \"steps\": [\n      {\n        \"id\": \"zinc\",\n        \"instruction\": \"Using the spatula, put 2 zinc granules into the test tube.\",\n        \"action\": {\n          \"type\": \"add\",\n          \"source\": \"zinc-jar\",\n          \"tool\": \"spatula\",\n          \"target\": \"tube\",\n          \"quantity\": {\n            \"value\": 2,\n            \"unit\": \"pieces\"\n          }\n        },\n        \"hints\": [\n          \"Drag the spatula onto the Zinc jar to scoop, then drag it onto the test tube.\",\n          \"Choose exactly 2 pieces in the Add box.\"\n        ],\n        \"outcome\": {\n          \"observation\": \"Two grey zinc granules lie at the bottom of the test tube.\"\n        }\n      },\n      {\n        \"id\": \"acid\",\n        \"instruction\": \"Pour about 5 ml of dilute sulphuric acid into the test tube.\",\n        \"action\": {\n          \"type\": \"pour\",\n          \"source\": \"acid-bottle\",\n          \"target\": \"tube\",\n          \"quantity\": {\n            \"value\": 5,\n            \"unit\": \"ml\",\n            \"tolerance\": 1\n          }\n        },\n        \"hints\": [\n          \"Drag the acid bottle onto the test tube, then hold the Pour button.\",\n          \"Release between 4 ml and 6 ml.\"\n        ],\n        \"outcome\": {\n          \"observation\": \"Bubbles of a colourless gas form on the surface of the zinc granules.\"\n        }\n      },\n      {\n        \"id\": \"observe-bubbles\",\n        \"instruction\": \"What do you see on the zinc granules?\",\n        \"action\": {\n          \"type\": \"observe\",\n          \"options\": [\n            {\n              \"id\": \"bubbles\",\n              \"text\": \"Bubbles of a colourless gas\"\n            },\n            {\n              \"id\": \"precipitate\",\n              \"text\": \"A white precipitate\"\n            },\n            {\n              \"id\": \"blue\",\n              \"text\": \"The acid turns blue\"\n            },\n            {\n              \"id\": \"none\",\n              \"text\": \"Nothing happens\"\n            }\n          ],\n          \"correctOptionId\": \"bubbles\"\n        },\n        \"hints\": [\n          \"Look closely at the granules at the bottom of the test tube.\"\n        ]\n      },\n      {\n        \"id\": \"test-gas\",\n        \"instruction\": \"Light the splinter in the burner flame and bring it to the mouth of the test tube.\",\n        \"action\": {\n          \"type\": \"test\",\n          \"tool\": \"splinter\",\n          \"target\": \"tube\"\n        },\n        \"hints\": [\n          \"Tap the Bunsen burner to light it, then drag the splinter onto the flame.\",\n          \"Now drag the burning splinter onto the test tube.\"\n        ],\n        \"outcome\": {\n          \"visual\": [\n            {\n              \"target\": \"tube\",\n              \"effects\": [\n                \"pop\"\n              ]\n            }\n          ],\n          \"observation\": \"The gas burns with a 'pop' sound.\"\n        }\n      },\n      {\n        \"id\": \"observe-gas\",\n        \"instruction\": \"Which gas was given off?\",\n        \"action\": {\n          \"type\": \"observe\",\n          \"options\": [\n            {\n              \"id\": \"h2\",\n              \"text\": \"Hydrogen (H₂)\"\n            },\n            {\n              \"id\": \"co2\",\n              \"text\": \"Carbon dioxide (CO₂)\"\n            },\n            {\n              \"id\": \"o2\",\n              \"text\": \"Oxygen (O₂)\"\n            }\n          ],\n          \"correctOptionId\": \"h2\"\n        },\n        \"hints\": [\n          \"Which gas burns with a pop sound?\"\n        ]\n      }\n    ],\n    \"conclusion\": \"Zinc reacts with dilute sulphuric acid to form zinc sulphate and hydrogen gas. Hydrogen burns with a 'pop' sound.\",\n    \"precautions\": [\n      \"Handle dilute sulphuric acid carefully.\",\n      \"Bring the burning splinter only near the mouth of the test tube, never inside it.\",\n      \"Keep your face away from the mouth of the test tube.\",\n      \"Use only small amounts of zinc and acid.\"\n    ]\n  },\n  \"status\": \"published\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin.\n\n**Body fields:**\n- `schoolId` (string, uuid) **required**\n- `subjectId` (string, uuid) **required**\n- `gradeIds` (array) **required**\n- `definition` (object) **required**\n- `status` (string, one of: draft, published, archived, default \"published\")"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.id) pm.collectionVariables.set('practicalId', d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List lab practicals",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lab-practicals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lab-practicals"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "gradeId",
+                  "value": "{{gradeId}}",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "status",
+                  "value": "draft",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "schoolId",
+                  "value": "{{schoolId}}",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "subjectId",
+                  "value": "{{subjectId}}",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher.\n\n**Query:** `limit`, `cursor`, `gradeId`, `status`, `search`, `schoolId`, `subjectId`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Get lab practical",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lab-practicals/{{practicalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lab-practicals",
+                "{{practicalId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher."
+          }
+        },
+        {
+          "name": "Update lab practical",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lab-practicals/{{practicalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lab-practicals",
+                "{{practicalId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subjectId\": \"{{subjectId}}\",\n  \"gradeIds\": [\n    \"{{gradeId}}\"\n  ],\n  \"definition\": {\n    \"schemaVersion\": 1,\n    \"id\": \"zinc-dilute-sulphuric-acid\",\n    \"title\": \"Reaction of zinc with dilute sulphuric acid\",\n    \"subject\": \"chemistry\",\n    \"grade\": \"Class 10\",\n    \"chapter\": \"Acids, Bases and Salts\",\n    \"aim\": \"To study the reaction of zinc with dilute sulphuric acid and to test the gas given off.\",\n    \"theory\": \"Reactive metals displace hydrogen from dilute acids: Zn + H₂SO₄ → ZnSO₄ + H₂. Hydrogen burns with a 'pop' sound when a burning splinter is brought near it.\",\n    \"estimatedTime\": 15,\n    \"apparatus\": [\n      {\n        \"instanceId\": \"burner\",\n        \"apparatusId\": \"bunsen-burner\",\n        \"position\": {\n          \"x\": 250,\n          \"y\": 590\n        }\n      },\n      {\n        \"instanceId\": \"splinter\",\n        \"apparatusId\": \"burning-splinter\",\n        \"label\": \"Splinter\",\n        \"position\": {\n          \"x\": 340,\n          \"y\": 596\n        }\n      },\n      {\n        \"instanceId\": \"stand\",\n        \"apparatusId\": \"test-tube-stand\",\n        \"position\": {\n          \"x\": 520,\n          \"y\": 575\n        }\n      },\n      {\n        \"instanceId\": \"tube\",\n        \"apparatusId\": \"test-tube\",\n        \"label\": \"Test tube\",\n        \"position\": {\n          \"x\": 450,\n          \"y\": 541\n        },\n        \"attachedTo\": \"stand\"\n      },\n      {\n        \"instanceId\": \"acid-bottle\",\n        \"apparatusId\": \"reagent-bottle\",\n        \"label\": \"Dil. H₂SO₄\",\n        \"position\": {\n          \"x\": 690,\n          \"y\": 575\n        }\n      },\n      {\n        \"instanceId\": \"zinc-jar\",\n        \"apparatusId\": \"reagent-jar\",\n        \"label\": \"Zinc\",\n        \"position\": {\n          \"x\": 780,\n          \"y\": 575\n        }\n      },\n      {\n        \"instanceId\": \"spatula\",\n        \"apparatusId\": \"spatula\",\n        \"position\": {\n          \"x\": 520,\n          \"y\": 596\n        }\n      }\n    ],\n    \"chemicals\": [\n      {\n        \"chemicalId\": \"h2so4-dilute\",\n        \"container\": \"acid-bottle\"\n      },\n      {\n        \"chemicalId\": \"zinc-granules\",\n        \"container\": \"zinc-jar\"\n      }\n    ],\n    \"steps\": [\n      {\n        \"id\": \"zinc\",\n        \"instruction\": \"Using the spatula, put 2 zinc granules into the test tube.\",\n        \"action\": {\n          \"type\": \"add\",\n          \"source\": \"zinc-jar\",\n          \"tool\": \"spatula\",\n          \"target\": \"tube\",\n          \"quantity\": {\n            \"value\": 2,\n            \"unit\": \"pieces\"\n          }\n        },\n        \"hints\": [\n          \"Drag the spatula onto the Zinc jar to scoop, then drag it onto the test tube.\",\n          \"Choose exactly 2 pieces in the Add box.\"\n        ],\n        \"outcome\": {\n          \"observation\": \"Two grey zinc granules lie at the bottom of the test tube.\"\n        }\n      },\n      {\n        \"id\": \"acid\",\n        \"instruction\": \"Pour about 5 ml of dilute sulphuric acid into the test tube.\",\n        \"action\": {\n          \"type\": \"pour\",\n          \"source\": \"acid-bottle\",\n          \"target\": \"tube\",\n          \"quantity\": {\n            \"value\": 5,\n            \"unit\": \"ml\",\n            \"tolerance\": 1\n          }\n        },\n        \"hints\": [\n          \"Drag the acid bottle onto the test tube, then hold the Pour button.\",\n          \"Release between 4 ml and 6 ml.\"\n        ],\n        \"outcome\": {\n          \"observation\": \"Bubbles of a colourless gas form on the surface of the zinc granules.\"\n        }\n      },\n      {\n        \"id\": \"observe-bubbles\",\n        \"instruction\": \"What do you see on the zinc granules?\",\n        \"action\": {\n          \"type\": \"observe\",\n          \"options\": [\n            {\n              \"id\": \"bubbles\",\n              \"text\": \"Bubbles of a colourless gas\"\n            },\n            {\n              \"id\": \"precipitate\",\n              \"text\": \"A white precipitate\"\n            },\n            {\n              \"id\": \"blue\",\n              \"text\": \"The acid turns blue\"\n            },\n            {\n              \"id\": \"none\",\n              \"text\": \"Nothing happens\"\n            }\n          ],\n          \"correctOptionId\": \"bubbles\"\n        },\n        \"hints\": [\n          \"Look closely at the granules at the bottom of the test tube.\"\n        ]\n      },\n      {\n        \"id\": \"test-gas\",\n        \"instruction\": \"Light the splinter in the burner flame and bring it to the mouth of the test tube.\",\n        \"action\": {\n          \"type\": \"test\",\n          \"tool\": \"splinter\",\n          \"target\": \"tube\"\n        },\n        \"hints\": [\n          \"Tap the Bunsen burner to light it, then drag the splinter onto the flame.\",\n          \"Now drag the burning splinter onto the test tube.\"\n        ],\n        \"outcome\": {\n          \"visual\": [\n            {\n              \"target\": \"tube\",\n              \"effects\": [\n                \"pop\"\n              ]\n            }\n          ],\n          \"observation\": \"The gas burns with a 'pop' sound.\"\n        }\n      },\n      {\n        \"id\": \"observe-gas\",\n        \"instruction\": \"Which gas was given off?\",\n        \"action\": {\n          \"type\": \"observe\",\n          \"options\": [\n            {\n              \"id\": \"h2\",\n              \"text\": \"Hydrogen (H₂)\"\n            },\n            {\n              \"id\": \"co2\",\n              \"text\": \"Carbon dioxide (CO₂)\"\n            },\n            {\n              \"id\": \"o2\",\n              \"text\": \"Oxygen (O₂)\"\n            }\n          ],\n          \"correctOptionId\": \"h2\"\n        },\n        \"hints\": [\n          \"Which gas burns with a pop sound?\"\n        ]\n      }\n    ],\n    \"conclusion\": \"Zinc reacts with dilute sulphuric acid to form zinc sulphate and hydrogen gas. Hydrogen burns with a 'pop' sound.\",\n    \"precautions\": [\n      \"Handle dilute sulphuric acid carefully.\",\n      \"Bring the burning splinter only near the mouth of the test tube, never inside it.\",\n      \"Keep your face away from the mouth of the test tube.\",\n      \"Use only small amounts of zinc and acid.\"\n    ]\n  },\n  \"status\": \"draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin.\n\n**Body fields:**\n- `subjectId` (string, uuid)\n- `gradeIds` (array)\n- `definition` (object)\n- `status` (string, one of: draft, published, archived)"
+          }
+        },
+        {
+          "name": "Delete lab practical",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/lab-practicals/{{practicalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "lab-practicals",
+                "{{practicalId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Taught materials",
+      "description": "What a teacher taught each day. The AI service reads it and stores notes/quiz with **X-Service-Key: {{serviceKey}}**.",
+      "item": [
+        {
+          "name": "Upload taught material (teacher)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/taught-materials",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "taught-materials"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"topicId\": \"{{topicId}}\",\n  \"schoolId\": \"{{schoolId}}\",\n  \"gradeId\": \"{{gradeId}}\",\n  \"subjectId\": \"{{subjectId}}\",\n  \"chapterId\": \"{{chapterId}}\",\n  \"taughtMaterial\": \"Today we learnt Ohm's law. The current through a conductor is directly proportional to the potential difference across it (V = IR). We verified it with a rheostat, ammeter and voltmeter and plotted a V-I graph.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, teacher, class_teacher.\n\n**Body fields:**\n- `topicId` (string, max 100 chars)\n- `schoolId` (string, uuid)\n- `gradeId` (string, uuid) **required**\n- `subjectId` (string, uuid) **required**\n- `chapterId` (string, uuid) **required**\n- `taughtMaterial` (string, max 2000000 chars) **required**"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.topicId) pm.collectionVariables.set('topicId', d.topicId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get taught material by topicId",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{serviceKey}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Enable to call as the AI service instead of a logged-in user."
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/taught-materials/{{topicId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "taught-materials",
+                "{{topicId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, teacher, class_teacher.\n\nOr call it as the AI service: enable the `X-Service-Key` header (and the token is not needed)."
+          }
+        },
+        {
+          "name": "Store notes / quiz JSON (AI service)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Service-Key",
+                "value": "{{serviceKey}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/taught-materials/{{topicId}}/content",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "taught-materials",
+                "{{topicId}}",
+                "content"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"notes\",\n  \"data\": {\n    \"title\": \"Ohm's law\",\n    \"summary\": \"V = IR\",\n    \"keyPoints\": [\n      \"Current is proportional to voltage\"\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Auth:** AI service only: `X-Service-Key: {{serviceKey}}`. A user login token is rejected (401).\n\n**Body fields:**\n- `type` (string, one of: notes, quiz) **required**\n- `data` (object) **required**"
+          }
+        },
+        {
+          "name": "Delete taught material (soft)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/taught-materials/{{topicId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "taught-materials",
+                "{{topicId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, teacher, class_teacher."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assessments (AI papers)",
+      "description": "AI question paper generation and evaluation.",
+      "item": [
+        {
+          "name": "Generate question paper",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assessments/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assessments",
+                "generate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Physics\",\n  \"grade\": \"Class 10\",\n  \"topic\": \"Ohm's law\",\n  \"dayNumber\": 1,\n  \"lessonDate\": \"2026-12-27\",\n  \"durationMinutes\": 30,\n  \"totalMarks\": 25,\n  \"questionCounts\": {\n    \"mcq_single\": 3,\n    \"true_false\": 2,\n    \"fill_blank\": 2\n  },\n  \"teachingMaterial\": \"Today we learnt Ohm's law: V = IR, where V is voltage, I is current and R is resistance.\",\n  \"priorDaysConcepts\": [],\n  \"priorDaysMisconceptions\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user.\n\n**Body fields:**\n- `subject` (string) **required**\n- `grade` (string) **required**\n- `topic` (string) **required**\n- `dayNumber` (integer, default 1)\n- `lessonDate` (string)\n- `durationMinutes` (integer, default 30)\n- `totalMarks` (integer, default 25)\n- `questionCounts` (object) **required**\n- `teachingMaterial` (string) **required**\n- `priorDaysConcepts` (array, default [])\n- `priorDaysMisconceptions` (array, default [])"
+          }
+        },
+        {
+          "name": "Generate paper from teaching material",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assessments/generate-from-material",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assessments",
+                "generate-from-material"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Physics\",\n  \"grade\": \"Class 10\",\n  \"topic\": \"Ohm's law\",\n  \"chapter\": \"Electricity\",\n  \"chapterName\": \"Electricity\",\n  \"teachingMaterial\": \"Today we learnt Ohm's law: V = IR, where V is voltage, I is current and R is resistance.\",\n  \"dayNumber\": 1,\n  \"lessonDate\": \"2026-12-27\",\n  \"durationMinutes\": 40,\n  \"totalMarks\": 20,\n  \"questionCounts\": {\n    \"mcq_single\": 3,\n    \"true_false\": 2,\n    \"fill_blank\": 2\n  },\n  \"priorDaysConcepts\": [],\n  \"priorDaysMisconceptions\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "**Auth:** none.\n\n**Body fields:**\n- `subject` (string) **required**\n- `grade` (string) **required**\n- `topic` (string)\n- `chapter` (string)\n- `chapterName` (string)\n- `teachingMaterial` (string)\n- `dayNumber` (integer, default 1)\n- `lessonDate` (string)\n- `durationMinutes` (integer)\n- `totalMarks` (integer)\n- `questionCounts` (object)\n- `priorDaysConcepts` (array, default [])\n- `priorDaysMisconceptions` (array, default [])"
+          }
+        },
+        {
+          "name": "Evaluate student answers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assessments/evaluate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assessments",
+                "evaluate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paper\": {\n    \"paper_id\": \"example\",\n    \"meta\": {},\n    \"concepts\": [\n      {}\n    ],\n    \"misconceptions\": [\n      {}\n    ],\n    \"questions\": [\n      {}\n    ]\n  },\n  \"studentSubmission\": {\n    \"student_id\": \"example\",\n    \"responses\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user.\n\nPaste the `paper` returned by **Generate question paper**, and the student's answers in `studentSubmission.responses` (question id → answer).\n\n**Body fields:**\n- `paper` (object) **required**\n- `studentSubmission` (object) **required**"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Study notes (AI)",
+      "description": "AI study notes generated from teacher material.",
+      "item": [
+        {
+          "name": "Generate study notes (AI, file upload)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/study-notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "study-notes"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Pick a file (PDF, image or document)."
+                },
+                {
+                  "key": "chapterId",
+                  "value": "{{chapterId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "materialId",
+                  "value": "{{materialId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "materialText",
+                  "value": "Today we learnt Ohm's law: V = IR, where V is voltage, I is current and R is resistance.",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "Example title",
+                  "type": "text"
+                },
+                {
+                  "key": "topic",
+                  "value": "Ohm's law",
+                  "type": "text"
+                },
+                {
+                  "key": "gradeLevel",
+                  "value": "Class 10",
+                  "type": "text"
+                },
+                {
+                  "key": "ageRange",
+                  "value": "14-16",
+                  "type": "text"
+                },
+                {
+                  "key": "region",
+                  "value": "urban and rural India",
+                  "type": "text"
+                },
+                {
+                  "key": "language",
+                  "value": "English",
+                  "type": "text"
+                },
+                {
+                  "key": "depth",
+                  "value": "standard",
+                  "type": "text"
+                },
+                {
+                  "key": "isPublished",
+                  "value": "true",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher.\n\n**Body:** multipart form-data with the file in `file`.\n\n**Body fields:**\n- `chapterId` (string, uuid) **required**\n- `materialId` (string, uuid)\n- `materialText` (string, max 200000 chars)\n- `title` (string, max 255 chars)\n- `topic` (string, max 255 chars)\n- `gradeLevel` (string, max 100 chars) **required**\n- `ageRange` (string, max 50 chars)\n- `region` (string, max 200 chars, default \"urban and rural India\")\n- `language` (string, max 50 chars, default \"English\")\n- `depth` (string, one of: quick revision, standard, detailed, default \"standard\")\n- `isPublished` (boolean)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data;",
+                  "if (d && d.id) pm.collectionVariables.set('studyNoteId', d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List study notes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/study-notes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "study-notes"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "chapterId",
+                  "value": "{{chapterId}}",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "subjectId",
+                  "value": "{{subjectId}}",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "schoolId",
+                  "value": "{{schoolId}}",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "isPublished",
+                  "value": "true",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "mine",
+                  "value": "false",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher, student.\n\n**Query:** `limit`, `cursor`, `chapterId`, `subjectId`, `schoolId`, `isPublished`, `mine`, `search`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Get study note",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/study-notes/{{studyNoteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "study-notes",
+                "{{studyNoteId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal, class_teacher, teacher, student."
+          }
+        },
+        {
+          "name": "Update study note",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/study-notes/{{studyNoteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "study-notes",
+                "{{studyNoteId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Example title\",\n  \"content\": \"Note content\",\n  \"isPublished\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher, admin, super_admin.\n\n**Body fields:**\n- `title` (string, max 255 chars)\n- `content` (string, max 500000 chars)\n- `isPublished` (boolean)"
+          }
+        },
+        {
+          "name": "Delete study note",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/study-notes/{{studyNoteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "study-notes",
+                "{{studyNoteId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher, admin, super_admin."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Audit logs",
+      "description": "",
+      "item": [
+        {
+          "name": "List audit logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/audit-logs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "schoolId",
+                  "value": "{{schoolId}}",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "actorId",
+                  "value": "00000000-0000-4000-8000-000000000000",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "resourceType",
+                  "value": "example",
+                  "disabled": true,
+                  "description": "optional filter"
+                },
+                {
+                  "key": "action",
+                  "value": "example",
+                  "disabled": true,
+                  "description": "optional filter"
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\n**Query:** `limit`, `cursor`, `schoolId`, `actorId`, `resourceType`, `action`. Optional ones are unticked in Params."
+          }
+        },
+        {
+          "name": "Get audit log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/audit-logs/{{auditLogId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "audit-logs",
+                "{{auditLogId}}"
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin."
+          }
+        }
+      ]
+    }
+  ]
+}
