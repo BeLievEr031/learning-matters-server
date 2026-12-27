@@ -4,15 +4,17 @@ import {
   type Caller,
   type TaughtMaterialsService,
 } from './taught-materials.service.js';
+import { isServiceRequest } from '../../middleware/service-auth.js';
 import type {
   CreateTaughtMaterialInput,
   SaveTaughtContentInput,
 } from './taught-materials.schemas.js';
 
-const callerOf = (req: Request): Caller => ({
+const callerOf = (req: Request, res: Response): Caller => ({
   userId: req.user?.id,
   role: req.user?.role,
   schoolId: req.user?.schoolId,
+  isService: isServiceRequest(res),
 });
 
 export class TaughtMaterialsController {
@@ -22,7 +24,7 @@ export class TaughtMaterialsController {
     try {
       const material = await this.service.create(
         req.body as CreateTaughtMaterialInput,
-        callerOf(req),
+        callerOf(req, res),
       );
       res.status(201).json({ data: material });
     } catch (err) {
@@ -32,7 +34,10 @@ export class TaughtMaterialsController {
 
   getByTopicId = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const material = await this.service.getByTopicId(req.params.topicId as string, callerOf(req));
+      const material = await this.service.getByTopicId(
+        req.params.topicId as string,
+        callerOf(req, res),
+      );
       res.status(200).json({ data: material });
     } catch (err) {
       next(err);
@@ -44,7 +49,7 @@ export class TaughtMaterialsController {
       const material = await this.service.saveContent(
         req.params.topicId as string,
         req.body as SaveTaughtContentInput,
-        callerOf(req),
+        callerOf(req, res),
       );
       res.status(200).json({ data: material });
     } catch (err) {
@@ -54,7 +59,7 @@ export class TaughtMaterialsController {
 
   remove = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await this.service.remove(req.params.topicId as string, callerOf(req));
+      await this.service.remove(req.params.topicId as string, callerOf(req, res));
       res.status(204).send();
     } catch (err) {
       next(err);

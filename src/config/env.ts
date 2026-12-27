@@ -51,6 +51,21 @@ export const envSchema = z.object({
     .string()
     .default('false')
     .transform((v) => v === 'true'),
+  // Secret keys other backend services (the AI notes/quiz service) send in the
+  // X-Service-Key header. Comma-separated so a key can be rotated without downtime.
+  AI_SERVICE_API_KEYS: z
+    .string()
+    .optional()
+    .transform((v) =>
+      (v ?? '')
+        .split(',')
+        .map((k) => k.trim())
+        .filter(Boolean),
+    )
+    .refine(
+      (keys) => keys.every((k) => k.length >= 32),
+      'Each AI_SERVICE_API_KEYS key must be at least 32 characters',
+    ),
   METRICS_TOKEN: z.string().optional(),
 });
 

@@ -26,6 +26,8 @@ export interface Caller {
   userId: string | undefined;
   role: UserRole | undefined;
   schoolId: string | null | undefined;
+  /** A backend service (the AI notes/quiz service) authenticated by its key. */
+  isService?: boolean;
 }
 
 const isTeacher = (role: UserRole | undefined) => role === 'teacher' || role === 'class_teacher';
@@ -78,23 +80,31 @@ export class TaughtMaterialsService {
     }
   }
 
-  /** One material by topic id (staff of its school, or super_admin). */
+  /** One material by topic id (staff of its school, super_admin, or the AI service). */
   async getByTopicId(topicId: string, caller: Caller): Promise<TaughtMaterial> {
     const material = await this.repo.findByTopicId(topicId);
     if (!material) throw new NotFoundError('Taught material not found');
-    if (caller.role !== 'super_admin' && material.schoolId !== caller.schoolId) {
+    if (
+      !caller.isService &&
+      caller.role !== 'super_admin' &&
+      material.schoolId !== caller.schoolId
+    ) {
       throw new ForbiddenError('Forbidden: This material belongs to another school');
     }
     return material;
   }
 
-  /** Stores (replaces) the notes or the quiz JSON of a material. */
+  /** Stores (replaces) the notes or the quiz JSON of a material: the AI service only. */
   async saveContent(
     topicId: string,
     input: SaveTaughtContentInput,
     caller: Caller,
   ): Promise<TaughtMaterial> {
-    const material = await this.getForWrite(topicId, caller);
+    if (!caller.isService) {
+      throw new ForbiddenError('Forbidden: Only the AI service can store notes and quizzes');
+    }
+    const material = await this.repo.findByTopicId(topicId);
+    if (!material) throw new NotFoundError('Taught material not found');
     const updated = await this.repo.saveContent(material.id, input.type, input.data);
     if (!updated) throw new NotFoundError('Taught material not found');
     return updated;

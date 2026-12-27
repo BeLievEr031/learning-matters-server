@@ -3,6 +3,7 @@ import { taughtMaterialsController } from './taught-materials.controller.js';
 import { validate } from '../../middleware/validate.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorize } from '../../middleware/authorize.js';
+import { authenticateUserOrService, requireServiceKey } from '../../middleware/service-auth.js';
 import {
   createTaughtMaterialSchema,
   saveTaughtContentSchema,
@@ -33,20 +34,20 @@ taughtMaterialsRouter.post(
   taughtMaterialsController.create,
 );
 
-// Get a taught material (with its notes and quiz) by topic id
+// Get a taught material (with its notes and quiz) by topic id:
+// teachers and super admins, or the AI service with its X-Service-Key
 taughtMaterialsRouter.get(
   '/:topicId',
-  authenticate,
-  authorize(...ROLES),
+  authenticateUserOrService(...ROLES),
   validate({ params: topicIdParamSchema }),
   taughtMaterialsController.getByTopicId,
 );
 
-// Store the notes or quiz JSON generated for a topic
+// Store the notes or quiz JSON generated for a topic: the AI service only
+// (X-Service-Key header), never a logged-in user
 taughtMaterialsRouter.post(
   '/:topicId/content',
-  authenticate,
-  authorize(...ROLES),
+  requireServiceKey,
   validate({ params: topicIdParamSchema, body: saveTaughtContentSchema }),
   taughtMaterialsController.saveContent,
 );

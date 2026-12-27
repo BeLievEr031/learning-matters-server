@@ -60,6 +60,12 @@ const material = (over: Partial<TaughtMaterial> = {}): TaughtMaterial => ({
 
 const teacher: Caller = { userId: ids.user, role: 'teacher', schoolId: ids.school };
 const superAdmin: Caller = { userId: ids.user, role: 'super_admin', schoolId: null };
+const aiService: Caller = {
+  userId: undefined,
+  role: undefined,
+  schoolId: undefined,
+  isService: true,
+};
 
 describe('TaughtMaterialsService', () => {
   let repo: TaughtMaterialsRepository;
@@ -193,6 +199,13 @@ describe('TaughtMaterialsService', () => {
       );
     });
 
+    it('lets the AI service read a material from any school', async () => {
+      findByTopicId.mockResolvedValue(material({ schoolId: ids.otherSchool }));
+      await expect(service.getByTopicId('phy-10-ohms-law', aiService)).resolves.toMatchObject({
+        schoolId: ids.otherSchool,
+      });
+    });
+
     it('hides other schools and missing topics', async () => {
       findByTopicId.mockResolvedValueOnce(material({ schoolId: ids.otherSchool }));
       await expect(service.getByTopicId('phy-10-ohms-law', teacher)).rejects.toThrow(
@@ -212,18 +225,26 @@ describe('TaughtMaterialsService', () => {
       const result = await service.saveContent(
         'phy-10-ohms-law',
         { type: 'notes', data: notes },
-        teacher,
+        aiService,
       );
       expect(result.notes).toEqual(notes);
       expect(save).toHaveBeenCalledWith(ids.material, 'notes', notes);
+      expect(teacherTeaches).not.toHaveBeenCalled();
     });
 
-    it("won't let a teacher of another class change it", async () => {
+    it('is only for the AI service, not teachers or super admins', async () => {
       findByTopicId.mockResolvedValue(material());
-      teacherTeaches.mockResolvedValue(false);
+      for (const caller of [teacher, superAdmin]) {
+        await expect(
+          service.saveContent('phy-10-ohms-law', { type: 'quiz', data: [] }, caller),
+        ).rejects.toThrow('Forbidden: Only the AI service can store notes and quizzes');
+      }
+    });
+
+    it('404s for a missing topic', async () => {
       await expect(
-        service.saveContent('phy-10-ohms-law', { type: 'quiz', data: [] }, teacher),
-      ).rejects.toThrow(ForbiddenError);
+        service.saveContent('nope', { type: 'quiz', data: [] }, aiService),
+      ).rejects.toThrow(NotFoundError);
     });
   });
 

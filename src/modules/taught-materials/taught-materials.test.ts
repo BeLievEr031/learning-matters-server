@@ -19,6 +19,13 @@ const ids = {
 const token = (role: string, schoolId: string | null) =>
   jwt.sign({ sub: ids.user, role, schoolId, jti: `${role}-jti` }, env.JWT_ACCESS_SECRET);
 
+/** Keys the AI service may use (two while rotating). */
+const SERVICE_KEY = 'ai-service-key-0123456789abcdef0123456789abcdef';
+const OLD_SERVICE_KEY = 'old-ai-service-key-0123456789abcdef0123456789';
+const setServiceKeys = (keys: string[]) => {
+  (env as { AI_SERVICE_API_KEYS: string[] }).AI_SERVICE_API_KEYS = keys;
+};
+
 const teacher = token('teacher', ids.school);
 const classTeacher = token('class_teacher', ids.school);
 const superAdmin = token('super_admin', null);
@@ -53,6 +60,7 @@ describe('Taught materials API', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    setServiceKeys([SERVICE_KEY, OLD_SERVICE_KEY]);
     auditCreate = vi.spyOn(auditLogsRepository, 'create').mockResolvedValue({} as never);
   });
 
@@ -69,6 +77,7 @@ describe('Taught materials API', () => {
         userId: ids.user,
         role: 'teacher',
         schoolId: ids.school,
+        isService: false,
       });
     });
 
@@ -123,6 +132,34 @@ describe('Taught materials API', () => {
       expect(res.body.data.notes).toEqual({ title: 'Notes' });
     });
 
+    it('lets the AI service read it with its key', async () => {
+      const get = vi.spyOn(taughtMaterialsService, 'getByTopicId').mockResolvedValue(row);
+      const res = await request(createApp())
+        .get('/api/v1/taught-materials/phy-10-ohms-law')
+        .set('X-Service-Key', SERVICE_KEY);
+      expect(res.status).toBe(200);
+      expect(res.body.data.taughtMaterial).toBe('Ohm’s law');
+      expect(get).toHaveBeenCalledWith(
+        'phy-10-ohms-law',
+        expect.objectContaining({ isService: true, role: undefined }),
+      );
+    });
+
+    it('rejects a wrong service key even with a valid login (401)', async () => {
+      const res = await request(createApp())
+        .get('/api/v1/taught-materials/phy-10-ohms-law')
+        .set('Authorization', `Bearer ${teacher}`)
+        .set('X-Service-Key', 'wrong');
+      expect(res.status).toBe(401);
+    });
+
+    it('still forbids a student (403)', async () => {
+      const res = await request(createApp())
+        .get('/api/v1/taught-materials/phy-10-ohms-law')
+        .set('Authorization', `Bearer ${token('student', ids.school)}`);
+      expect(res.status).toBe(403);
+    });
+
     it('404s for an unknown topic', async () => {
       vi.spyOn(taughtMaterialsService, 'getByTopicId').mockRejectedValue(
         new NotFoundError('Taught material not found'),
@@ -142,34 +179,67 @@ describe('Taught materials API', () => {
   });
 
   describe('POST /api/v1/taught-materials/:topicId/content', () => {
-    it('stores the quiz JSON', async () => {
-      const quiz = { questions: [{ q: 'What is V = IR?', answer: "Ohm's law" }] };
+    const quiz = { questions: [{ q: 'What is V = IR?', answer: "Ohm's law" }] };
+
+    it('lets the AI service store the quiz JSON with its key', async () => {
       const save = vi
         .spyOn(taughtMaterialsService, 'saveContent')
         .mockResolvedValue({ ...row, quiz });
       const res = await request(createApp())
         .post('/api/v1/taught-materials/phy-10-ohms-law/content')
-        .set('Authorization', `Bearer ${teacher}`)
+        .set('X-Service-Key', SERVICE_KEY)
         .send({ type: 'quiz', data: quiz });
       expect(res.status).toBe(200);
       expect(res.body.data.quiz).toEqual(quiz);
       expect(save).toHaveBeenCalledWith(
         'phy-10-ohms-law',
         { type: 'quiz', data: quiz },
-        expect.objectContaining({ role: 'teacher' }),
+        expect.objectContaining({ isService: true }),
       );
+    });
+
+    it('also accepts the second key while keys are being rotated', async () => {
+      vi.spyOn(taughtMaterialsService, 'saveContent').mockResolvedValue({ ...row, quiz });
+      const res = await request(createApp())
+        .post('/api/v1/taught-materials/phy-10-ohms-law/content')
+        .set('X-Service-Key', OLD_SERVICE_KEY)
+        .send({ type: 'quiz', data: quiz });
+      expect(res.status).toBe(200);
+    });
+
+    it.each([
+      ['a teacher login token', { Authorization: `Bearer ${teacher}` }],
+      ['a super admin login token', { Authorization: `Bearer ${superAdmin}` }],
+      ['a wrong key', { 'X-Service-Key': 'x'.repeat(64) }],
+      ['no credentials', {}],
+    ])('rejects %s (401)', async (_name, headers) => {
+      const save = vi.spyOn(taughtMaterialsService, 'saveContent');
+      const res = await request(createApp())
+        .post('/api/v1/taught-materials/phy-10-ohms-law/content')
+        .set(headers)
+        .send({ type: 'quiz', data: quiz });
+      expect(res.status).toBe(401);
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it('rejects every key when none are configured (401)', async () => {
+      setServiceKeys([]);
+      const res = await request(createApp())
+        .post('/api/v1/taught-materials/phy-10-ohms-law/content')
+        .set('X-Service-Key', SERVICE_KEY)
+        .send({ type: 'quiz', data: quiz });
+      expect(res.status).toBe(401);
     });
 
     it('rejects an unknown type or non-JSON data (400)', async () => {
       const app = createApp();
-      const auth = { Authorization: `Bearer ${teacher}` };
       const wrongType = await request(app)
         .post('/api/v1/taught-materials/phy-10-ohms-law/content')
-        .set(auth)
+        .set('X-Service-Key', SERVICE_KEY)
         .send({ type: 'summary', data: {} });
       const wrongData = await request(app)
         .post('/api/v1/taught-materials/phy-10-ohms-law/content')
-        .set(auth)
+        .set('X-Service-Key', SERVICE_KEY)
         .send({ type: 'notes', data: 'text' });
       expect([wrongType.status, wrongData.status]).toEqual([400, 400]);
     });
