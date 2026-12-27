@@ -12,6 +12,17 @@ import { UnauthorizedError } from '../../src/lib/app-error.js';
 import type { ErrorResponsePayload } from '../../src/middleware/error-handler.js';
 import type { User } from '../../src/db/schema/users.js';
 
+/** Creating accounts (POST /auth/register) needs an admin login. */
+const registerAdminToken = jwt.sign(
+  {
+    sub: '44444444-4444-4444-a444-444444444444',
+    role: 'admin',
+    schoolId: '11111111-1111-4111-a111-111111111111',
+    jti: 'integration-admin',
+  },
+  env.JWT_ACCESS_SECRET,
+);
+
 describe('Integration Test Suite', () => {
   const app = createApp();
 
@@ -83,23 +94,22 @@ describe('Integration Test Suite', () => {
   });
 
   describe('Full Authentication Flow', () => {
-    it('executes register -> login -> refresh -> logout successfully', async () => {
-      // 1. Register
+    it('executes register (by an admin) -> login -> refresh -> logout successfully', async () => {
+      // 1. An admin creates the account (there is no public sign-up)
       vi.spyOn(usersRepository, 'findByEmail').mockResolvedValue(null);
       vi.spyOn(usersRepository, 'create').mockResolvedValue(mockUser);
-      vi.spyOn(tokenService, 'generateTokens').mockResolvedValue({
-        accessToken: 'initial-access-token',
-        refreshToken: 'initial-refresh-token',
-      });
 
-      const regRes = await request(app).post('/api/v1/auth/register').send({
-        email: 'student@learning-matters.com',
-        password: 'ValidPassword123!',
-      });
+      const regRes = await request(app)
+        .post('/api/v1/auth/register')
+        .set('Authorization', `Bearer ${registerAdminToken}`)
+        .send({
+          email: 'student@learning-matters.com',
+          password: 'ValidPassword123!',
+        });
 
       expect(regRes.status).toBe(201);
-      const regBody = regRes.body as { tokens: { accessToken: string; refreshToken: string } };
-      expect(regBody.tokens.accessToken).toBe('initial-access-token');
+      const regBody = regRes.body as { user: { email: string }; tokens?: unknown };
+      expect(regBody.tokens).toBeUndefined();
 
       // 2. Login
       const validHash = await argon2.hash('ValidPassword123!');
@@ -197,10 +207,13 @@ describe('Integration Test Suite', () => {
 
   describe('Users CRUD & Validation', () => {
     it('returns 400 VALIDATION_ERROR on password less than 12 chars', async () => {
-      const res = await request(app).post('/api/v1/auth/register').send({
-        email: 'invalid@learning-matters.com',
-        password: 'Short1!',
-      });
+      const res = await request(app)
+        .post('/api/v1/auth/register')
+        .set('Authorization', `Bearer ${registerAdminToken}`)
+        .send({
+          email: 'invalid@learning-matters.com',
+          password: 'Short1!',
+        });
 
       expect(res.status).toBe(400);
       const body = res.body as ErrorResponsePayload;
@@ -210,10 +223,13 @@ describe('Integration Test Suite', () => {
     it('returns 409 CONFLICT on duplicate email registration', async () => {
       vi.spyOn(usersRepository, 'findByEmail').mockResolvedValue(mockUser);
 
-      const res = await request(app).post('/api/v1/auth/register').send({
-        email: 'student@learning-matters.com',
-        password: 'ValidPassword123!',
-      });
+      const res = await request(app)
+        .post('/api/v1/auth/register')
+        .set('Authorization', `Bearer ${registerAdminToken}`)
+        .send({
+          email: 'student@learning-matters.com',
+          password: 'ValidPassword123!',
+        });
 
       expect(res.status).toBe(409);
       const body = res.body as ErrorResponsePayload;

@@ -296,7 +296,7 @@
       "description": "Run **Login** first: it saves {{accessToken}} and {{refreshToken}}, which every other request uses.",
       "item": [
         {
-          "name": "Register",
+          "name": "Register user (admin)",
           "request": {
             "method": "POST",
             "header": [
@@ -327,26 +327,8 @@
                 }
               }
             },
-            "auth": {
-              "type": "noauth"
-            },
-            "description": "**Auth:** none.\n\n**Body fields:**\n- `email` (string, email) **required**\n- `password` (string) **required**\n- `role` (string, one of: super_admin, admin, principal, class_teacher, teacher, student, default \"student\")\n- `schoolId` (string, uuid)\n- `firstName` (string, max 100 chars)\n- `lastName` (string, max 100 chars)\n- `phone` (string, max 30 chars)"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const body = pm.response.json();",
-                  "const tokens = body.tokens || body.data?.tokens || body;",
-                  "if (tokens.accessToken) pm.collectionVariables.set('accessToken', tokens.accessToken);",
-                  "if (tokens.refreshToken) pm.collectionVariables.set('refreshToken', tokens.refreshToken);",
-                  "pm.test('tokens saved', () => pm.expect(pm.collectionVariables.get('accessToken')).to.not.be.empty);"
-                ]
-              }
-            }
-          ]
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin. Creates an account for someone else: no tokens are returned and your own login is unchanged. Admins can only add users to their own school, and only a super admin can create a super admin.\n\n**Body fields:**\n- `email` (string, email) **required**\n- `password` (string) **required**\n- `role` (string, one of: super_admin, admin, principal, class_teacher, teacher, student, default \"student\")\n- `schoolId` (string, uuid)\n- `firstName` (string, max 100 chars)\n- `lastName` (string, max 100 chars)\n- `phone` (string, max 30 chars)"
+          }
         },
         {
           "name": "Login",

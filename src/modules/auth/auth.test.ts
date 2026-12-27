@@ -51,62 +51,128 @@ describe('Auth Module & Security', () => {
   });
 
   describe('POST /api/v1/auth/register', () => {
+    const as = (role: string, schoolId: string | null = 'school-uuid-1') =>
+      `Bearer ${jwt.sign({ sub: sampleAdminSafe.id, role, schoolId, jti: `${role}-reg` }, env.JWT_ACCESS_SECRET)}`;
+    const admin = as('admin');
+    const superAdmin = as('super_admin', null);
+
     it('rejects passwords shorter than 12 characters with 400 validation error', async () => {
-      const app = createApp();
-      const res = await request(app).post('/api/v1/auth/register').send({
-        email: 'newuser@learning-matters.com',
-        password: 'Short1!',
-      });
+      const res = await request(createApp())
+        .post('/api/v1/auth/register')
+        .set('Authorization', admin)
+        .send({ email: 'newuser@learning-matters.com', password: 'Short1!' });
 
       expect(res.status).toBe(400);
-      const body = res.body as ErrorResponsePayload;
-      expect(body.error.code).toBe('VALIDATION_ERROR');
+      expect((res.body as ErrorResponsePayload).error.code).toBe('VALIDATION_ERROR');
     });
 
     it('rejects passwords without required character classes (uppercase, lowercase, number)', async () => {
-      const app = createApp();
-      const res = await request(app).post('/api/v1/auth/register').send({
-        email: 'newuser@learning-matters.com',
-        password: 'alllowercaselettershere',
-      });
+      const res = await request(createApp())
+        .post('/api/v1/auth/register')
+        .set('Authorization', admin)
+        .send({ email: 'newuser@learning-matters.com', password: 'alllowercaselettershere' });
 
       expect(res.status).toBe(400);
-      const body = res.body as ErrorResponsePayload;
-      expect(body.error.code).toBe('VALIDATION_ERROR');
+      expect((res.body as ErrorResponsePayload).error.code).toBe('VALIDATION_ERROR');
     });
 
-    it('registers user and returns tokens without exposing password_hash', async () => {
-      const app = createApp();
+    it('lets an admin create a user in their school, without tokens or cookies', async () => {
       vi.spyOn(usersRepository, 'findByEmail').mockResolvedValue(null);
-      vi.spyOn(usersRepository, 'create').mockResolvedValue(sampleUserSafe);
-      vi.spyOn(tokenService, 'generateTokens').mockResolvedValue(mockTokens);
+      const create = vi.spyOn(usersRepository, 'create').mockResolvedValue(sampleUserSafe);
+      const tokens = vi.spyOn(tokenService, 'generateTokens');
 
-      const res = await request(app).post('/api/v1/auth/register').send({
-        email: 'newuser@learning-matters.com',
-        password: 'ValidPassword123!',
-      });
+      const res = await request(createApp())
+        .post('/api/v1/auth/register')
+        .set('Authorization', admin)
+        .send({ email: 'newuser@learning-matters.com', password: 'ValidPassword123!' });
 
       expect(res.status).toBe(201);
-      const body = res.body as { user: UserSafe; tokens: typeof mockTokens };
+      const body = res.body as { user: UserSafe; tokens?: unknown };
       expect(body.user.email).toBe('user@learning-matters.com');
-      expect(body.tokens.accessToken).toBe('mock-access-token');
-      expect(body.tokens.refreshToken).toBe('mock-refresh-token');
+      expect(body.tokens).toBeUndefined();
+      expect(res.headers['set-cookie']).toBeUndefined();
+      expect(tokens).not.toHaveBeenCalled();
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ role: 'student', schoolId: 'school-uuid-1' }),
+      );
       expect((body.user as Record<string, unknown>).passwordHash).toBeUndefined();
-      expect((body.user as Record<string, unknown>).password_hash).toBeUndefined();
+    });
+
+    it('needs a login: no public sign-up (401)', async () => {
+      const create = vi.spyOn(usersRepository, 'create');
+      const res = await request(createApp())
+        .post('/api/v1/auth/register')
+        .send({ email: 'hacker@example.com', password: 'ValidPassword123!', role: 'super_admin' });
+
+      expect(res.status).toBe(401);
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it.each(['principal', 'class_teacher', 'teacher', 'student'])(
+      'forbids a %s (403)',
+      async (role) => {
+        const res = await request(createApp())
+          .post('/api/v1/auth/register')
+          .set('Authorization', as(role))
+          .send({ email: 'new@example.com', password: 'ValidPassword123!' });
+        expect(res.status).toBe(403);
+      },
+    );
+
+    it('stops an admin creating a super admin or a user in another school (403)', async () => {
+      vi.spyOn(usersRepository, 'findByEmail').mockResolvedValue(null);
+      const create = vi.spyOn(usersRepository, 'create');
+      const app = createApp();
+      const boss = await request(app)
+        .post('/api/v1/auth/register')
+        .set('Authorization', admin)
+        .send({ email: 'boss@example.com', password: 'ValidPassword123!', role: 'super_admin' });
+      const elsewhere = await request(app)
+        .post('/api/v1/auth/register')
+        .set('Authorization', admin)
+        .send({
+          email: 'other@example.com',
+          password: 'ValidPassword123!',
+          schoolId: '99999999-9999-4999-a999-999999999999',
+        });
+
+      expect([boss.status, elsewhere.status]).toEqual([403, 403]);
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('lets a super admin create a super admin or a user in any school (201)', async () => {
+      vi.spyOn(usersRepository, 'findByEmail').mockResolvedValue(null);
+      const create = vi
+        .spyOn(usersRepository, 'create')
+        .mockResolvedValue({ ...sampleUserSafe, role: 'super_admin' });
+      const schoolId = '99999999-9999-4999-a999-999999999999';
+
+      const res = await request(createApp())
+        .post('/api/v1/auth/register')
+        .set('Authorization', superAdmin)
+        .send({
+          email: 'boss@example.com',
+          password: 'ValidPassword123!',
+          role: 'super_admin',
+          schoolId,
+        });
+
+      expect(res.status).toBe(201);
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ role: 'super_admin', schoolId }),
+      );
     });
 
     it('returns 409 when user already exists', async () => {
-      const app = createApp();
       vi.spyOn(usersRepository, 'findByEmail').mockResolvedValue(sampleUserSafe);
 
-      const res = await request(app).post('/api/v1/auth/register').send({
-        email: 'user@learning-matters.com',
-        password: 'ValidPassword123!',
-      });
+      const res = await request(createApp())
+        .post('/api/v1/auth/register')
+        .set('Authorization', admin)
+        .send({ email: 'user@learning-matters.com', password: 'ValidPassword123!' });
 
       expect(res.status).toBe(409);
-      const body = res.body as ErrorResponsePayload;
-      expect(body.error.code).toBe('CONFLICT');
+      expect((res.body as ErrorResponsePayload).error.code).toBe('CONFLICT');
     });
   });
 

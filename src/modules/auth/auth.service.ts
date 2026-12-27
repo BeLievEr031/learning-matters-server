@@ -2,7 +2,8 @@ import argon2 from 'argon2';
 import { usersRepository, type UserSafe } from '../users/users.repository.js';
 import { tokenService, type TokenPair } from './token.service.js';
 import type { RegisterInput, LoginInput } from './auth.schemas.js';
-import { ConflictError, UnauthorizedError } from '../../lib/app-error.js';
+import { ConflictError, ForbiddenError, UnauthorizedError } from '../../lib/app-error.js';
+import type { UserRole } from '../../db/schema/users.js';
 import {
   ARGON2_MEMORY_COST,
   ARGON2_TIME_COST,
@@ -24,9 +25,25 @@ export class AuthService {
   ) {}
 
   /**
-   * Register a new user account and generate initial token pair.
+   * Create a user account on behalf of an admin. Only a super admin can create
+   * another super admin, and a school admin can only add users to their own school.
    */
-  async register(input: RegisterInput, userAgent?: string, ip?: string): Promise<AuthResult> {
+  async register(
+    input: RegisterInput,
+    caller: { role: UserRole | undefined; schoolId: string | null | undefined },
+  ): Promise<UserSafe> {
+    if (input.role === 'super_admin' && caller.role !== 'super_admin') {
+      throw new ForbiddenError('Forbidden: Only a super admin can create another super admin');
+    }
+    let schoolId = input.schoolId ?? null;
+    if (caller.role !== 'super_admin') {
+      if (!caller.schoolId) throw new ForbiddenError('Forbidden: No school context');
+      if (input.schoolId && input.schoolId !== caller.schoolId) {
+        throw new ForbiddenError('Forbidden: You can only add users to your own school');
+      }
+      schoolId = caller.schoolId;
+    }
+
     const normalizedEmail = input.email.trim().toLowerCase();
 
     const existing = await this.userRepo.findByEmail(normalizedEmail);
@@ -44,20 +61,13 @@ export class AuthService {
       email: normalizedEmail,
       passwordHash,
       role: input.role,
-      schoolId: input.schoolId ?? null,
+      schoolId,
       firstName: input.firstName ?? null,
       lastName: input.lastName ?? null,
       phone: input.phone ?? null,
     });
 
-    const tokens = await this.tokens.generateTokens(
-      { id: user.id, role: user.role, schoolId: user.schoolId ?? null },
-      undefined,
-      userAgent,
-      ip,
-    );
-
-    return { user, tokens };
+    return user;
   }
 
   /**

@@ -57,11 +57,13 @@ export class AuthController {
 
   register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const userAgent =
-        typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined;
-      const result = await this.service.register(req.body as RegisterInput, userAgent, req.ip);
-      setAuthCookies(res, result.tokens);
-      res.status(201).json(result);
+      // The caller is an admin creating someone else's account: no tokens or
+      // cookies for the new user, so the admin's own session is untouched.
+      const user = await this.service.register(req.body as RegisterInput, {
+        role: req.user?.role,
+        schoolId: req.user?.schoolId,
+      });
+      res.status(201).json({ user });
     } catch (err) {
       next(err);
     }
