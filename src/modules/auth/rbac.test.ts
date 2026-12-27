@@ -13,7 +13,8 @@ import {
   type TeacherAssignmentDetail,
 } from '../teacher-assignments/teacher-assignments.repository.js';
 import { usersRepository } from '../users/users.repository.js';
-import * as txModule from '../../db/transaction.js';
+import { db } from '../../db/pool.js';
+import type { Transaction } from '../../db/transaction.js';
 import type { School } from '../../db/schema/schools.js';
 import type { Principal } from '../../db/schema/principals.js';
 import type { Teacher } from '../../db/schema/teachers.js';
@@ -326,9 +327,9 @@ describe('RBAC Fine-Grained Access Controls', () => {
 
     it('allows own-school principal to create a teacher (201)', async () => {
       const app = createApp();
-      vi.spyOn(txModule, 'withTransaction').mockImplementation(async (fn) =>
-        fn({} as unknown as txModule.Transaction),
-      );
+      // Services hold their own reference to withTransaction, so mock the
+      // db call underneath it rather than the exported function.
+      vi.spyOn(db, 'transaction').mockImplementation((fn) => fn({} as unknown as Transaction));
       vi.spyOn(schoolsRepository, 'findById').mockResolvedValue(sampleSchool);
       vi.spyOn(teachersRepository, 'findBySchoolAndEmployeeId').mockResolvedValue(null);
       vi.spyOn(teachersRepository, 'findBySchoolAndEmail').mockResolvedValue(null);
@@ -425,6 +426,7 @@ describe('RBAC Fine-Grained Access Controls', () => {
       const app = createApp();
       vi.spyOn(gradesRepository, 'findById').mockResolvedValue(sampleGrade);
       vi.spyOn(teachersRepository, 'findByUserId').mockResolvedValue(sampleTeacher2);
+      vi.spyOn(teachersRepository, 'hasTeacherGradeAssignment').mockResolvedValue(false);
 
       const res = await request(app)
         .get(`/api/v1/grades/${grade1Id}/students`)

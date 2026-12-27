@@ -1,55 +1,55 @@
-import { beforeAll, afterAll, beforeEach } from 'vitest';
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { afterAll, beforeEach } from 'vitest';
+import pg from 'pg';
 import { pool } from '../../src/db/pool.js';
-import { runMigrations } from '../../src/db/migrate.js';
-import { logger } from '../../src/lib/logger.js';
+import { TEST_DATABASE_NAME } from './test-database.js';
 
-let container: StartedPostgreSqlContainer | null = null;
+// The container is started and migrated once in global-setup.ts, which also
+// puts its address in DATABASE_URL before this file or the pool is loaded.
+const hasTestDatabase = process.env.TEST_DATABASE_AVAILABLE === 'true';
 
+/**
+ * Empties the test database. Refuses to run against anything other than the
+ * test container's database, so a misconfigured DATABASE_URL can never wipe
+ * real data. It uses its own connection, because some tests replace
+ * pool.query with a mock.
+ */
 export async function cleanupDatabase(): Promise<void> {
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
   try {
-    await pool.query('TRUNCATE TABLE refresh_tokens, users RESTART IDENTITY CASCADE;');
-  } catch {
-    // If database is not directly connected or in test mock mode, ignore
+    const { rows } = await client.query<{ name: string }>('SELECT current_database() AS name');
+    const name = rows[0]?.name;
+    if (name !== TEST_DATABASE_NAME) {
+      throw new Error(
+        `Refusing to empty database "${String(name)}": integration tests only clean "${TEST_DATABASE_NAME}".`,
+      );
+    }
+    // A request's audit-log write can still be finishing after its response
+    // was sent; if it holds a lock the TRUNCATE needs, Postgres reports a
+    // deadlock (40P01). Try again rather than failing the next test.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await client.query('TRUNCATE TABLE refresh_tokens, users RESTART IDENTITY CASCADE;');
+        break;
+      } catch (err) {
+        const deadlock = (err as { code?: string }).code === '40P01';
+        if (!deadlock || attempt >= 5) throw err;
+        await new Promise((resolve) => setTimeout(resolve, 50 * attempt));
+      }
+    }
+  } finally {
+    await client.end();
   }
 }
 
-beforeAll(async () => {
-  try {
-    logger.info('Attempting to start PostgreSQL Testcontainer...');
-    container = await new PostgreSqlContainer('postgres:16-alpine')
-      .withDatabase('testdb')
-      .withUsername('postgres')
-      .withPassword('postgres')
-      .start();
-
-    const connectionUri = container.getConnectionUri();
-    process.env.DATABASE_URL = connectionUri;
-    logger.info({ connectionUri }, 'PostgreSQL Testcontainer started successfully');
-
-    await runMigrations();
-  } catch (err) {
-    logger.warn(
-      { err },
-      'Docker / Testcontainers not available on this host. Falling back to test database/mock environment.',
-    );
-  }
-}, 60000);
+beforeEach(async () => {
+  if (hasTestDatabase) await cleanupDatabase();
+});
 
 afterAll(async () => {
-  if (container) {
-    logger.info('Stopping PostgreSQL Testcontainer...');
-    await container.stop();
-  }
   try {
     await pool.end();
   } catch {
-    // Already closed or not connected
-  }
-});
-
-beforeEach(async () => {
-  if (container) {
-    await cleanupDatabase();
+    // Already closed.
   }
 });

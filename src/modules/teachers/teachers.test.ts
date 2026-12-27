@@ -9,7 +9,8 @@ import { usersRepository } from '../users/users.repository.js';
 import { gradesRepository } from '../grades/grades.repository.js';
 import { studentsRepository } from '../students/students.repository.js';
 import { teacherAssignmentsRepository } from '../teacher-assignments/teacher-assignments.repository.js';
-import * as txModule from '../../db/transaction.js';
+import { db } from '../../db/pool.js';
+import type { Transaction } from '../../db/transaction.js';
 import type { Teacher } from '../../db/schema/teachers.js';
 import type { School } from '../../db/schema/schools.js';
 import type { Grade } from '../../db/schema/grades.js';
@@ -96,9 +97,9 @@ describe('Teachers Module API', () => {
     vi.spyOn(teacherAssignmentsRepository, 'hasActiveAssignmentsByTeacher').mockResolvedValue(
       false,
     );
-    vi.spyOn(txModule, 'withTransaction').mockImplementation(async (fn) =>
-      fn({} as unknown as txModule.Transaction),
-    );
+    // Services hold their own reference to withTransaction, so mock the
+    // db call underneath it rather than the exported function.
+    vi.spyOn(db, 'transaction').mockImplementation((fn) => fn({} as unknown as Transaction));
     vi.spyOn(usersRepository, 'findByEmail').mockResolvedValue(null);
     vi.spyOn(usersRepository, 'create').mockResolvedValue({
       id: teacherUserId,

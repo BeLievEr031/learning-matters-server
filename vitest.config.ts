@@ -23,6 +23,9 @@ export default defineConfig({
           globals: true,
           environment: 'node',
           include: ['src/**/*.test.ts'],
+          // Unit tests mock the database. Point the pool somewhere unreachable
+          // so a missed mock fails instead of touching the database in .env.
+          env: { DATABASE_URL: 'postgresql://no-test-db:no-test-db@127.0.0.1:1/no_test_database' },
         },
       },
       {
@@ -31,6 +34,9 @@ export default defineConfig({
           globals: true,
           environment: 'node',
           include: ['tests/integration/**/*.test.ts'],
+          globalSetup: ['tests/integration/global-setup.ts'],
+          // All files share one test database and empty it between tests.
+          fileParallelism: false,
           setupFiles: ['tests/integration/setup.ts'],
         },
       },
