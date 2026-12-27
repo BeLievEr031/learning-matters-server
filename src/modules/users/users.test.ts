@@ -34,6 +34,16 @@ describe('Users Module', () => {
     { sub: sampleUser.id, role: 'admin', schoolId: 'school-uuid-1', jti: 'admin-jti' },
     env.JWT_ACCESS_SECRET,
   );
+  const tokenFor = (role: string) =>
+    jwt.sign(
+      {
+        sub: sampleUser.id,
+        role,
+        schoolId: role === 'super_admin' ? null : 'school-uuid-1',
+        jti: `${role}-jti`,
+      },
+      env.JWT_ACCESS_SECRET,
+    );
 
   describe('Pagination Utilities', () => {
     it('encodes and decodes cursor correctly', () => {
@@ -61,6 +71,7 @@ describe('Users Module', () => {
 
       const res = await request(app)
         .post('/api/v1/users')
+        .set('Authorization', `Bearer ${adminToken}`)
         .send({ email: 'test@learning-matters.com', password: 'Password123!' });
 
       expect(res.status).toBe(201);
@@ -76,12 +87,63 @@ describe('Users Module', () => {
 
       const res = await request(app)
         .post('/api/v1/users')
+        .set('Authorization', `Bearer ${adminToken}`)
         .send({ email: 'test@learning-matters.com', password: 'Password123!' });
 
       expect(res.status).toBe(409);
       const body = res.body as ErrorResponsePayload;
       expect(body.error.code).toBe('CONFLICT');
       expect(body.error.message).toContain('already exists');
+    });
+
+    it('requires a login (401) and creates nothing', async () => {
+      const create = vi.spyOn(usersRepository, 'create');
+      const res = await request(createApp())
+        .post('/api/v1/users')
+        .send({ email: 'hacker@example.com', password: 'Password123!', role: 'super_admin' });
+
+      expect(res.status).toBe(401);
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it.each(['principal', 'class_teacher', 'teacher', 'student'])(
+      'forbids a %s (403)',
+      async (role) => {
+        const create = vi.spyOn(usersRepository, 'create');
+        const res = await request(createApp())
+          .post('/api/v1/users')
+          .set('Authorization', `Bearer ${tokenFor(role)}`)
+          .send({ email: 'new@example.com', password: 'Password123!' });
+
+        expect(res.status).toBe(403);
+        expect(create).not.toHaveBeenCalled();
+      },
+    );
+
+    it('stops an admin creating a super admin (403)', async () => {
+      vi.spyOn(usersRepository, 'findByEmail').mockResolvedValue(null);
+      const create = vi.spyOn(usersRepository, 'create');
+      const res = await request(createApp())
+        .post('/api/v1/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ email: 'boss@example.com', password: 'Password123!', role: 'super_admin' });
+
+      expect(res.status).toBe(403);
+      expect((res.body as ErrorResponsePayload).error.message).toBe(
+        'Forbidden: Only a super admin can create another super admin',
+      );
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('lets a super admin create another super admin (201)', async () => {
+      vi.spyOn(usersRepository, 'findByEmail').mockResolvedValue(null);
+      vi.spyOn(usersRepository, 'create').mockResolvedValue({ ...sampleUser, role: 'super_admin' });
+      const res = await request(createApp())
+        .post('/api/v1/users')
+        .set('Authorization', `Bearer ${tokenFor('super_admin')}`)
+        .send({ email: 'boss@example.com', password: 'Password123!', role: 'super_admin' });
+
+      expect(res.status).toBe(201);
     });
   });
 

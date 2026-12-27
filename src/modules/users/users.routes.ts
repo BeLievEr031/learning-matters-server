@@ -30,8 +30,14 @@ usersRouter.get(
   usersController.listUsers,
 );
 
-// Create user
-usersRouter.post('/', validate({ body: createUserSchema }), usersController.createUser);
+// Create user: super admins and school admins only (admins can't create super admins)
+usersRouter.post(
+  '/',
+  authenticate,
+  authorize('super_admin', 'admin'),
+  validate({ body: createUserSchema }),
+  usersController.createUser,
+);
 
 // Specific user operations
 usersRouter.get(

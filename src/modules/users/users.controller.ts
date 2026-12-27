@@ -9,7 +9,7 @@ export class UsersController {
 
   createUser = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const user = await this.service.createUser(req.body as CreateUserInput);
+      const user = await this.service.createUser(req.body as CreateUserInput, req.user?.role);
       res.status(201).json({ data: user });
     } catch (err) {
       next(err);

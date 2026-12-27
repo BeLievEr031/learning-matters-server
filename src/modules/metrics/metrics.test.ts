@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
+import jwt from 'jsonwebtoken';
 import { createApp } from '../../app.js';
 import { env } from '../../config/env.js';
 import * as sentryModule from '../../lib/sentry.js';
@@ -80,10 +81,23 @@ describe('Observability: Prometheus Metrics & Sentry', () => {
         new Error('Forced 500 test server failure'),
       );
 
-      const res = await request(app).post('/api/v1/users').send({
-        email: 'test@learning-matters.com',
-        password: 'Password123!',
-      });
+      // Creating a user needs an admin login.
+      const adminToken = jwt.sign(
+        {
+          sub: '11111111-1111-4111-a111-111111111111',
+          role: 'admin',
+          schoolId: null,
+          jti: 'admin-jti',
+        },
+        env.JWT_ACCESS_SECRET,
+      );
+      const res = await request(app)
+        .post('/api/v1/users')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          email: 'test@learning-matters.com',
+          password: 'Password123!',
+        });
 
       expect(res.status).toBe(500);
       expect(captureSpy).toHaveBeenCalledTimes(1);

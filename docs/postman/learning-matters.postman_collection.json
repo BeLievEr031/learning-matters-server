@@ -657,10 +657,7 @@
                 }
               }
             },
-            "auth": {
-              "type": "noauth"
-            },
-            "description": "**Auth:** none.\n\n⚠️ This route currently has no login check in the server code.\n\n**Body fields:**\n- `email` (string, email) **required**\n- `password` (string) **required**\n- `role` (string, one of: super_admin, admin, principal, class_teacher, teacher, student, default \"student\")"
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin. Only a super admin can create a user with role `super_admin`.\n\n**Body fields:**\n- `email` (string, email) **required**\n- `password` (string) **required**\n- `role` (string, one of: super_admin, admin, principal, class_teacher, teacher, student, default \"student\")"
           },
           "event": [
             {

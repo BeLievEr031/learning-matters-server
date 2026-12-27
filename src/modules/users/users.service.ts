@@ -2,6 +2,7 @@ import argon2 from 'argon2';
 import { usersRepository, type UserSafe } from './users.repository.js';
 import type { CreateUserInput, UpdateUserInput, ListUsersQuery } from './users.schemas.js';
 import { NotFoundError, ConflictError, ForbiddenError } from '../../lib/app-error.js';
+import type { UserRole } from '../../db/schema/users.js';
 import {
   decodeCursor,
   buildPaginatedResponse,
@@ -18,8 +19,13 @@ export class UsersService {
 
   /**
    * Create a new user with normalized email, duplicate detection, and argon2 password hash.
+   * Only a super admin may create another super admin.
    */
-  async createUser(input: CreateUserInput): Promise<UserSafe> {
+  async createUser(input: CreateUserInput, callerRole?: UserRole): Promise<UserSafe> {
+    if (input.role === 'super_admin' && callerRole !== 'super_admin') {
+      throw new ForbiddenError('Forbidden: Only a super admin can create another super admin');
+    }
+
     const normalizedEmail = input.email.trim().toLowerCase();
 
     const existing = await this.repo.findByEmail(normalizedEmail);
