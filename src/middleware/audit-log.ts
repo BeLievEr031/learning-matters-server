@@ -9,6 +9,9 @@ const MUTATION_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 const SENSITIVE_KEYS = new Set(['password', 'token', 'refreshToken', 'secret']);
 
+/** Strings longer than this are logged as their length only. */
+const MAX_LOGGED_STRING = 2000;
+
 function sanitizeDiff(body: unknown): Record<string, unknown> | null {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return null;
@@ -18,6 +21,9 @@ function sanitizeDiff(body: unknown): Record<string, unknown> | null {
   for (const [key, value] of Object.entries(body as Record<string, unknown>)) {
     if (SENSITIVE_KEYS.has(key)) {
       result[key] = '[Redacted]';
+    } else if (typeof value === 'string' && value.length > MAX_LOGGED_STRING) {
+      // Long text (e.g. taught material) is recorded by size, not copied into the log.
+      result[key] = `[Text: ${String(value.length)} characters]`;
     } else {
       result[key] = value;
     }

@@ -13,3 +13,4 @@ export * from './chapters.js';
 export * from './chapter-materials.js';
 export * from './chapter-notes.js';
 export * from './lab-practicals.js';
+export * from './taught-materials.js';

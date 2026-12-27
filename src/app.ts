@@ -21,6 +21,10 @@ import { studentsRouter } from './modules/students/students.routes.js';
 import { teacherAssignmentsRouter } from './modules/teacher-assignments/teacher-assignments.routes.js';
 import { auditLogsRouter } from './modules/audit-logs/audit-logs.routes.js';
 import { labPracticalsRouter } from './modules/lab-practicals/lab-practicals.routes.js';
+import {
+  taughtMaterialsBodyParser,
+  taughtMaterialsRouter,
+} from './modules/taught-materials/taught-materials.routes.js';
 import { docsRouter } from './docs/docs.routes.js';
 import { httpMetricsMiddleware } from './lib/metrics.js';
 import { metricsRouter } from './modules/metrics/metrics.routes.js';
@@ -64,7 +68,10 @@ export function createApp(): Express {
   // 5. HTTP Parameter Pollution protection
   app.use(hppMiddleware);
 
-  // 6. Request body parsing with strict size limits
+  // 6. Request body parsing with strict size limits. Taught material can be
+  // large, so its routes parse first with a bigger limit (the global parser
+  // then skips the already-parsed body).
+  app.use(`${API_V1}/taught-materials`, taughtMaterialsBodyParser);
   app.use(express.json({ limit: BODY_SIZE_LIMIT }));
   app.use(express.urlencoded({ extended: false, limit: BODY_SIZE_LIMIT }));
   app.use(cookieParser());
@@ -91,6 +98,7 @@ export function createApp(): Express {
   app.use(`${API_V1}/teacher-assignments`, teacherAssignmentsRouter);
   app.use(`${API_V1}/audit-logs`, auditLogsRouter);
   app.use(`${API_V1}/lab-practicals`, labPracticalsRouter);
+  app.use(`${API_V1}/taught-materials`, taughtMaterialsRouter);
 
   // 9. 404 handler for unmatched routes
   app.use(notFoundHandler);
