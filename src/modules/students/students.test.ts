@@ -105,6 +105,7 @@ describe('Students Module API', () => {
     role: 'student',
     status: 'active',
     isActive: true,
+    mustChangePassword: false,
     createdAt: new Date(),
     updatedAt: new Date(),
     deletedAt: null,

@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
-import { UnauthorizedError } from '../lib/app-error.js';
+import { PasswordChangeRequiredError, UnauthorizedError } from '../lib/app-error.js';
 import type { UserRole } from '../db/schema/users.js';
 
 const VALID_ROLES: ReadonlySet<string> = new Set<UserRole>([
@@ -13,7 +13,11 @@ const VALID_ROLES: ReadonlySet<string> = new Set<UserRole>([
   'student',
 ]);
 
-export function authenticate(req: Request, _res: Response, next: NextFunction): void {
+/**
+ * Verifies the access token (cookie, else Bearer header) and sets `req.user`.
+ * Throws UnauthorizedError when it is missing, invalid or expired.
+ */
+function verifyAccessToken(req: Request): void {
   let token: string | undefined;
 
   const rawCookieToken: unknown = req.cookies.accessToken;
@@ -46,13 +50,35 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
       id: decoded.sub,
       role: role as UserRole,
       schoolId: typeof schoolId === 'string' ? schoolId : null,
+      ...(decoded.pwc === true ? { mustChangePassword: true } : {}),
     };
-
-    next();
   } catch (err) {
     if (err instanceof UnauthorizedError) {
       throw err;
     }
     throw new UnauthorizedError('Invalid or expired access token');
   }
+}
+
+/**
+ * Requires a valid login. Accounts still on a temporary password are refused
+ * (403 PASSWORD_CHANGE_REQUIRED) until they choose their own.
+ */
+export function authenticate(req: Request, _res: Response, next: NextFunction): void {
+  verifyAccessToken(req);
+  if (req.user?.mustChangePassword) throw new PasswordChangeRequiredError();
+  next();
+}
+
+/**
+ * Requires a valid login but also lets through accounts on a temporary
+ * password. Only for changing the password, reading "me" and logging out.
+ */
+export function authenticateAllowingPasswordChange(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): void {
+  verifyAccessToken(req);
+  next();
 }

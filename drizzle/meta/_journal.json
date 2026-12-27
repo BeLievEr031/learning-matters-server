@@ -127,6 +127,13 @@
       "when": 1798339016587,
       "tag": "0017_add_taught_materials",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798342884271,
+      "tag": "0018_add_must_change_password",
+      "breakpoints": true
     }
   ]
 }

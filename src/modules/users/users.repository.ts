@@ -16,6 +16,7 @@ export const userSafeColumns = {
   phone: users.phone,
   status: users.status,
   isActive: users.isActive,
+  mustChangePassword: users.mustChangePassword,
   createdAt: users.createdAt,
   updatedAt: users.updatedAt,
   deletedAt: users.deletedAt,
@@ -94,6 +95,8 @@ export class UsersRepository {
       firstName?: string | null;
       lastName?: string | null;
       phone?: string | null;
+      /** The password is temporary: the user must choose their own at first login. */
+      mustChangePassword?: boolean;
     },
     tx?: Transaction,
   ): Promise<UserSafe> {
@@ -108,6 +111,9 @@ export class UsersRepository {
         ...(data.firstName !== undefined && { firstName: data.firstName }),
         ...(data.lastName !== undefined && { lastName: data.lastName }),
         ...(data.phone !== undefined && { phone: data.phone }),
+        ...(data.mustChangePassword !== undefined && {
+          mustChangePassword: data.mustChangePassword,
+        }),
       })
       .returning(userSafeColumns);
 
@@ -160,6 +166,40 @@ export class UsersRepository {
       .returning(userSafeColumns);
 
     return rows[0] ?? null;
+  }
+
+  /**
+   * Internal method exclusively for authentication: a live user with passwordHash, by id.
+   */
+  async findForAuthById(id: string): Promise<User | null> {
+    const rows = await db
+      .select()
+      .from(users)
+      .where(and(eq(users.id, id), isNull(users.deletedAt)))
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
+  /** Replaces the password hash and sets whether the user must change it at next login. */
+  async setPassword(
+    id: string,
+    passwordHash: string,
+    mustChangePassword: boolean,
+  ): Promise<UserSafe | null> {
+    const rows = await db
+      .update(users)
+      .set({ passwordHash, mustChangePassword, updatedAt: new Date() })
+      .where(and(eq(users.id, id), isNull(users.deletedAt)))
+      .returning(userSafeColumns);
+    return rows[0] ?? null;
+  }
+
+  /** Requires the user to choose a new password at their next request. */
+  async requirePasswordChange(id: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ mustChangePassword: true, updatedAt: new Date() })
+      .where(eq(users.id, id));
   }
 
   /**

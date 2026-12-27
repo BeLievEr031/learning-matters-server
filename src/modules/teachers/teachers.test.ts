@@ -110,6 +110,7 @@ describe('Teachers Module API', () => {
       phone: null,
       status: 'active',
       isActive: true,
+      mustChangePassword: false,
       createdAt: new Date(),
       updatedAt: new Date(),
       deletedAt: null,

@@ -64,3 +64,13 @@ export class InternalServerError extends AppError {
     super(message, 500, 'INTERNAL_SERVER_ERROR', details, false);
   }
 }
+
+/**
+ * The user signed in with a temporary password and must choose their own before
+ * using anything else. The `code` lets the frontend open the change-password screen.
+ */
+export class PasswordChangeRequiredError extends AppError {
+  constructor(message = 'You must change your temporary password before continuing') {
+    super(message, 403, 'PASSWORD_CHANGE_REQUIRED');
+  }
+}

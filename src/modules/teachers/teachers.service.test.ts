@@ -1,3 +1,4 @@
+import argon2 from 'argon2';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TeachersService } from './teachers.service.js';
 import {
@@ -76,6 +77,7 @@ describe('TeachersService', () => {
     phone: '+15559876543',
     status: 'active',
     isActive: true,
+    mustChangePassword: false,
     createdAt: new Date('2026-01-01T00:00:00Z'),
     updatedAt: new Date('2026-01-01T00:00:00Z'),
     deletedAt: null,
@@ -195,13 +197,14 @@ describe('TeachersService', () => {
         phone: null,
         status: 'active',
         isActive: true,
+        mustChangePassword: false,
         createdAt: new Date(),
         updatedAt: new Date(),
         deletedAt: null,
       });
       const teacherCreateSpy = vi.spyOn(mockTeachersRepo, 'create').mockResolvedValue(mockTeacher);
 
-      await service.createTeacher(
+      const result = await service.createTeacher(
         school1Id,
         {
           employeeId: 'EMP-001',
@@ -228,6 +231,52 @@ describe('TeachersService', () => {
         }),
         expect.anything(),
       );
+
+      // A random one-time password: returned once, stored only as a hash, must be changed.
+      expect(result.temporaryPassword).toMatch(/^.{14}$/);
+      expect(result.temporaryPassword).not.toBe('Teacher@123');
+      const created = userCreateSpy.mock.calls[0]?.[0];
+      expect(created?.mustChangePassword).toBe(true);
+      const hash = created?.passwordHash ?? '';
+      expect(await argon2.verify(hash, result.temporaryPassword ?? '')).toBe(true);
+      expect(await argon2.verify(hash, 'Teacher@123')).toBe(false);
+    });
+
+    it('returns no temporary password when linking an existing user account', async () => {
+      vi.spyOn(mockSchoolsRepo, 'findById').mockResolvedValue(mockSchool);
+      vi.spyOn(mockTeachersRepo, 'findBySchoolAndEmployeeId').mockResolvedValue(null);
+      vi.spyOn(mockTeachersRepo, 'findBySchoolAndEmail').mockResolvedValue(null);
+      vi.spyOn(mockUsersRepo, 'findById').mockResolvedValue({
+        id: 'existing-user-id',
+        email: 'edna@springfield.edu',
+        role: 'teacher',
+        schoolId: school1Id,
+        firstName: 'Edna',
+        lastName: 'Krabappel',
+        phone: null,
+        status: 'active',
+        isActive: true,
+        mustChangePassword: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        deletedAt: null,
+      });
+      vi.spyOn(mockTeachersRepo, 'create').mockResolvedValue(mockTeacher);
+
+      const result = await service.createTeacher(
+        school1Id,
+        {
+          employeeId: 'EMP-001',
+          firstName: 'Edna',
+          lastName: 'Krabappel',
+          email: 'edna@springfield.edu',
+          userId: '11111111-1111-4111-a111-111111111111',
+          status: 'active',
+        },
+        school1Id,
+        'admin',
+      );
+      expect(result.temporaryPassword).toBeUndefined();
     });
 
     it('throws ConflictError if user with email already exists when auto-creating user', async () => {

@@ -1,3 +1,4 @@
+import argon2 from 'argon2';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { StudentsService } from './students.service.js';
 import {
@@ -95,6 +96,7 @@ describe('StudentsService', () => {
     role: 'student',
     status: 'active',
     isActive: true,
+    mustChangePassword: false,
     createdAt: new Date(),
     updatedAt: new Date(),
     deletedAt: null,
@@ -177,6 +179,7 @@ describe('StudentsService', () => {
         phone: null,
         status: 'active',
         isActive: true,
+        mustChangePassword: false,
         createdAt: new Date(),
         updatedAt: new Date(),
         deletedAt: null,
@@ -216,6 +219,14 @@ describe('StudentsService', () => {
         expect.anything(),
       );
       expect(result.userId).toBe('new-user-id');
+
+      // A random one-time password: returned once, stored only as a hash, must be changed.
+      expect(result.temporaryPassword).toMatch(/^.{14}$/);
+      const created = userCreateSpy.mock.calls[0]?.[0];
+      expect(created?.mustChangePassword).toBe(true);
+      const hash = created?.passwordHash ?? '';
+      expect(await argon2.verify(hash, result.temporaryPassword ?? '')).toBe(true);
+      expect(await argon2.verify(hash, 'Student@123')).toBe(false);
     });
 
     it('throws ConflictError if email already exists in users during auto-provisioning', async () => {

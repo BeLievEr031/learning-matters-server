@@ -26,6 +26,12 @@ export const registerSchema = z.object({
   phone: z.string().max(30).optional(),
 });
 
+/** Body for POST /auth/change-password. */
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: passwordSchema,
+});
+
 export const loginSchema = z.object({
   email: z.email(),
   password: z.string().min(1, 'Password is required'),
@@ -41,5 +47,6 @@ export const logoutSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type RefreshInput = z.infer<typeof refreshSchema>;
 export type LogoutInput = z.infer<typeof logoutSchema>;

@@ -1,10 +1,16 @@
 import { Router } from 'express';
 import { authController } from './auth.controller.js';
 import { validate } from '../../middleware/validate.js';
-import { authenticate } from '../../middleware/authenticate.js';
+import { authenticate, authenticateAllowingPasswordChange } from '../../middleware/authenticate.js';
 import { authorize } from '../../middleware/authorize.js';
 import { createAuthRateLimiter } from '../../middleware/rate-limit.js';
-import { registerSchema, loginSchema, refreshSchema, logoutSchema } from './auth.schemas.js';
+import {
+  changePasswordSchema,
+  registerSchema,
+  loginSchema,
+  refreshSchema,
+  logoutSchema,
+} from './auth.schemas.js';
 
 export const authRouter: Router = Router();
 
@@ -28,7 +34,18 @@ authRouter.post('/refresh', authLimiter, validate({ body: refreshSchema }), auth
 
 authRouter.post('/logout', validate({ body: logoutSchema }), authController.logout);
 
-authRouter.post('/logout-all', authenticate, authController.logoutAll);
+// Users still on a temporary password may log out, read "me" and change it;
+// every other route answers 403 PASSWORD_CHANGE_REQUIRED until they do.
+authRouter.post('/logout-all', authenticateAllowingPasswordChange, authController.logoutAll);
 
 // GET /api/v1/auth/me — returns the current authenticated user's profile
-authRouter.get('/me', authenticate, authController.me);
+authRouter.get('/me', authenticateAllowingPasswordChange, authController.me);
+
+// Change your own password (checks the current one); rate-limited against guessing.
+authRouter.post(
+  '/change-password',
+  authLimiter,
+  authenticateAllowingPasswordChange,
+  validate({ body: changePasswordSchema }),
+  authController.changePassword,
+);

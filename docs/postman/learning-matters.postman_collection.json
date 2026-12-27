@@ -513,6 +513,53 @@
             },
             "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user."
           }
+        },
+        {
+          "name": "Change password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/change-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "change-password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"MyOwnPassword2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "**Auth:** Bearer {{accessToken}} (also works while the account is on a temporary password).\n\nAccounts created with a temporary password get `403 PASSWORD_CHANGE_REQUIRED` on every other route until they call this. Signs out all other sessions and returns fresh tokens (saved automatically).\n\n**Body fields:**\n- `currentPassword` (string) **required**\n- `newPassword` (string, at least 12 characters with upper, lower and a number) **required**"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.tokens) { pm.collectionVariables.set('accessToken', body.tokens.accessToken); pm.collectionVariables.set('refreshToken', body.tokens.refreshToken); }"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -875,7 +922,7 @@
                 }
               }
             },
-            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Body fields:**\n- `employeeId` (string, max 50 chars) **required**\n- `firstName` (string, max 100 chars) **required**\n- `lastName` (string, max 100 chars) **required**\n- `email` (string, email, max 255 chars) **required**\n- `phone` (string, max 20 chars)\n- `userId` (string, uuid)\n- `joiningDate` (any)\n- `qualification` (string, max 255 chars)\n- `status` (string, one of: active, inactive, on_leave, terminated, default \"active\")"
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Body fields:**\n- `employeeId` (string, max 50 chars) **required**\n- `firstName` (string, max 100 chars) **required**\n- `lastName` (string, max 100 chars) **required**\n- `email` (string, email, max 255 chars) **required**\n- `phone` (string, max 20 chars)\n- `userId` (string, uuid)\n- `joiningDate` (any)\n- `qualification` (string, max 255 chars)\n- `status` (string, one of: active, inactive, on_leave, terminated, default \"active\")\n\nWhen no `userId` is sent, a login account is created and the response includes `data.temporaryPassword` (shown once). The user must change it at first login."
           },
           "event": [
             {
@@ -1552,7 +1599,7 @@
                 }
               }
             },
-            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Body fields:**\n- `admissionNumber` (string, max 50 chars) **required**\n- `firstName` (string, max 100 chars) **required**\n- `lastName` (string, max 100 chars) **required**\n- `dateOfBirth` (any)\n- `gender` (string, one of: male, female, other)\n- `email` (string, email, max 255 chars)\n- `phone` (string, max 20 chars)\n- `guardianName` (string, max 200 chars)\n- `guardianPhone` (string, max 20 chars)\n- `guardianEmail` (string, email, max 255 chars)\n- `address` (string, max 500 chars)\n- `userId` (string, uuid)\n- `status` (string, one of: active, inactive, transferred, graduated, suspended, default \"active\")"
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Body fields:**\n- `admissionNumber` (string, max 50 chars) **required**\n- `firstName` (string, max 100 chars) **required**\n- `lastName` (string, max 100 chars) **required**\n- `dateOfBirth` (any)\n- `gender` (string, one of: male, female, other)\n- `email` (string, email, max 255 chars)\n- `phone` (string, max 20 chars)\n- `guardianName` (string, max 200 chars)\n- `guardianPhone` (string, max 20 chars)\n- `guardianEmail` (string, email, max 255 chars)\n- `address` (string, max 500 chars)\n- `userId` (string, uuid)\n- `status` (string, one of: active, inactive, transferred, graduated, suspended, default \"active\")\n\nWhen no `userId` is sent, a login account is created and the response includes `data.temporaryPassword` (shown once). The user must change it at first login."
           },
           "event": [
             {

@@ -21,6 +21,7 @@ describe('Auth Module & Security', () => {
     phone: null,
     status: 'active',
     isActive: true,
+    mustChangePassword: false,
     createdAt: new Date('2026-01-01T12:00:00Z'),
     updatedAt: new Date('2026-01-01T12:00:00Z'),
     deletedAt: null,
@@ -36,6 +37,7 @@ describe('Auth Module & Security', () => {
     phone: null,
     status: 'active',
     isActive: true,
+    mustChangePassword: false,
     createdAt: new Date('2026-01-01T12:00:00Z'),
     updatedAt: new Date('2026-01-01T12:00:00Z'),
     deletedAt: null,
@@ -238,6 +240,7 @@ describe('Auth Module & Security', () => {
       const inactiveUser: User = {
         ...sampleUserSafe,
         isActive: false,
+        mustChangePassword: false,
         passwordHash: validHash,
       };
 

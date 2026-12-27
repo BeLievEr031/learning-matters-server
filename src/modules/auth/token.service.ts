@@ -18,6 +18,8 @@ export interface AccessTokenPayload {
   role: UserRole;
   schoolId: string | null;
   jti: string;
+  /** Present (true) while the user must change a temporary password. */
+  pwc?: true;
 }
 
 function parseDurationToMs(duration: string): number {
@@ -53,7 +55,7 @@ export class TokenService {
    * Generates a short-lived access JWT and a rotating opaque refresh token stored as SHA-256.
    */
   async generateTokens(
-    user: { id: string; role: UserRole; schoolId?: string | null },
+    user: { id: string; role: UserRole; schoolId?: string | null; mustChangePassword?: boolean },
     familyId: string = randomUUID(),
     userAgent?: string,
     ip?: string,
@@ -64,6 +66,7 @@ export class TokenService {
       role: user.role,
       schoolId: user.schoolId ?? null,
       jti,
+      ...(user.mustChangePassword ? { pwc: true as const } : {}),
     };
 
     // Generate JWT access token
@@ -145,7 +148,12 @@ export class TokenService {
 
     // Issue new tokens maintaining the existing family_id
     return this.generateTokens(
-      { id: user.id, role: user.role, schoolId: user.schoolId ?? null },
+      {
+        id: user.id,
+        role: user.role,
+        schoolId: user.schoolId ?? null,
+        mustChangePassword: user.mustChangePassword,
+      },
       record.familyId,
       userAgent,
       ip,

@@ -1,6 +1,12 @@
 import type { Request, Response, NextFunction, CookieOptions } from 'express';
 import { authService } from './auth.service.js';
-import type { RegisterInput, LoginInput, RefreshInput, LogoutInput } from './auth.schemas.js';
+import type {
+  ChangePasswordInput,
+  RegisterInput,
+  LoginInput,
+  RefreshInput,
+  LogoutInput,
+} from './auth.schemas.js';
 import { NotFoundError, UnauthorizedError } from '../../lib/app-error.js';
 import { env } from '../../config/env.js';
 
@@ -132,6 +138,24 @@ export class AuthController {
       }
       clearAuthCookies(res);
       res.status(204).send();
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  changePassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.user) throw new UnauthorizedError('Authentication required');
+      const userAgent =
+        typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined;
+      const result = await this.service.changePassword(
+        req.user.id,
+        req.body as ChangePasswordInput,
+        userAgent,
+        req.ip,
+      );
+      setAuthCookies(res, result.tokens);
+      res.status(200).json(result);
     } catch (err) {
       next(err);
     }

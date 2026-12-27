@@ -26,11 +26,18 @@ export const MAX_REVOKED_TOKENS_PER_FAMILY = 5;
 /** API version prefix. */
 export const API_V1 = '/api/v1';
 
-/** Default initial password for automatically provisioned teacher user accounts. */
-export const DEFAULT_TEACHER_PASSWORD = process.env.DEFAULT_TEACHER_PASSWORD ?? 'Teacher@123';
-
-/** Default initial password for automatically provisioned student user accounts. */
-export const DEFAULT_STUDENT_PASSWORD = process.env.DEFAULT_STUDENT_PASSWORD ?? 'Student@123';
+/**
+ * Shared passwords that teacher and student accounts used to be created with.
+ * New accounts get a random temporary password instead; anyone still signing
+ * in with one of these is made to choose a new password.
+ */
+export const LEGACY_DEFAULT_PASSWORDS: readonly string[] = [
+  'Teacher@123',
+  'Student@123',
+  ...[process.env.DEFAULT_TEACHER_PASSWORD, process.env.DEFAULT_STUDENT_PASSWORD].filter(
+    (p): p is string => Boolean(p),
+  ),
+];
 
 /** Maximum upload file size in bytes (25MB). */
 export const MAX_UPLOAD_FILE_SIZE_BYTES = 25 * 1024 * 1024;

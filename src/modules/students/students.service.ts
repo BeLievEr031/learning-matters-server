@@ -1,4 +1,5 @@
 import argon2 from 'argon2';
+import { generateTemporaryPassword } from '../../lib/temporary-password.js';
 import {
   studentsRepository,
   type StudentsRepository,
@@ -27,7 +28,6 @@ import {
   ARGON2_MEMORY_COST,
   ARGON2_TIME_COST,
   ARGON2_PARALLELISM,
-  DEFAULT_STUDENT_PASSWORD,
 } from '../../config/constants.js';
 import { withTransaction, type Transaction } from '../../db/transaction.js';
 import {
@@ -35,6 +35,9 @@ import {
   buildPaginatedResponse,
   type PaginatedResult,
 } from '../../lib/pagination.js';
+
+/** A new student; `temporaryPassword` is set only when a login account was created for them. */
+export type CreatedStudent = Student & { temporaryPassword?: string };
 
 export class StudentsService {
   constructor(
@@ -73,7 +76,7 @@ export class StudentsService {
     input: CreateStudentInput,
     callerSchoolId?: string | null,
     callerRole?: UserRole,
-  ): Promise<Student> {
+  ): Promise<CreatedStudent> {
     const grade = await this.getAndVerifyGradeAccess(gradeId, callerSchoolId, callerRole);
 
     if (grade.status !== 'active') {
@@ -118,7 +121,8 @@ export class StudentsService {
       });
     }
 
-    // Auto-create User account with dummy password if userId was not provided and email exists
+    // Auto-create a User account with a random one-time password if userId was not provided and
+    // an email exists. The password is returned once and must be changed at first login.
     if (input.email) {
       const normalizedEmail = input.email.trim().toLowerCase();
       const existingUser = await this.usersRepo.findByEmail(normalizedEmail);
@@ -126,7 +130,8 @@ export class StudentsService {
         throw new ConflictError('A user account with this email already exists');
       }
 
-      const passwordHash = await argon2.hash(DEFAULT_STUDENT_PASSWORD, {
+      const temporaryPassword = generateTemporaryPassword();
+      const passwordHash = await argon2.hash(temporaryPassword, {
         memoryCost: ARGON2_MEMORY_COST,
         timeCost: ARGON2_TIME_COST,
         parallelism: ARGON2_PARALLELISM,
@@ -142,11 +147,12 @@ export class StudentsService {
             firstName: input.firstName,
             lastName: input.lastName,
             phone: input.phone ?? null,
+            mustChangePassword: true,
           },
           tx,
         );
 
-        return this.repo.create(
+        const student = await this.repo.create(
           {
             schoolId: grade.schoolId,
             boardId: grade.boardId,
@@ -167,6 +173,7 @@ export class StudentsService {
           },
           tx,
         );
+        return { ...student, temporaryPassword };
       });
     }
 

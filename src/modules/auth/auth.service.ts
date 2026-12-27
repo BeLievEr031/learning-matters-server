@@ -1,13 +1,19 @@
 import argon2 from 'argon2';
 import { usersRepository, type UserSafe } from '../users/users.repository.js';
 import { tokenService, type TokenPair } from './token.service.js';
-import type { RegisterInput, LoginInput } from './auth.schemas.js';
-import { ConflictError, ForbiddenError, UnauthorizedError } from '../../lib/app-error.js';
+import type { ChangePasswordInput, RegisterInput, LoginInput } from './auth.schemas.js';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  UnauthorizedError,
+} from '../../lib/app-error.js';
 import type { UserRole } from '../../db/schema/users.js';
 import {
   ARGON2_MEMORY_COST,
   ARGON2_TIME_COST,
   ARGON2_PARALLELISM,
+  LEGACY_DEFAULT_PASSWORDS,
 } from '../../config/constants.js';
 
 // Precomputed argon2 hash for constant-time dummy verification when user is not found
@@ -93,6 +99,14 @@ export class AuthService {
       throw new UnauthorizedError('Account is disabled');
     }
 
+    // Accounts created before temporary passwords used one shared, publicly known
+    // password. Anyone still signing in with it must choose their own now.
+    let mustChangePassword = user.mustChangePassword;
+    if (!mustChangePassword && LEGACY_DEFAULT_PASSWORDS.includes(input.password)) {
+      await this.userRepo.requirePasswordChange(user.id);
+      mustChangePassword = true;
+    }
+
     const safeUser: UserSafe = {
       id: user.id,
       email: user.email,
@@ -103,19 +117,62 @@ export class AuthService {
       phone: user.phone ?? null,
       status: user.status,
       isActive: user.isActive,
+      mustChangePassword,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       deletedAt: user.deletedAt,
     };
 
     const tokens = await this.tokens.generateTokens(
-      { id: user.id, role: user.role, schoolId: user.schoolId ?? null },
+      { id: user.id, role: user.role, schoolId: user.schoolId ?? null, mustChangePassword },
       undefined,
       userAgent,
       ip,
     );
 
     return { user: safeUser, tokens };
+  }
+
+  /**
+   * Replaces the user's password after checking the current one. Signs out every
+   * other session and returns fresh tokens for this one.
+   */
+  async changePassword(
+    userId: string,
+    input: ChangePasswordInput,
+    userAgent?: string,
+    ip?: string,
+  ): Promise<AuthResult> {
+    const user = await this.userRepo.findForAuthById(userId);
+    if (!user?.isActive) throw new UnauthorizedError('Account is disabled');
+
+    if (!(await argon2.verify(user.passwordHash, input.currentPassword))) {
+      throw new BadRequestError('Current password is incorrect');
+    }
+    if (input.newPassword === input.currentPassword) {
+      throw new BadRequestError('Choose a new password that is different from the current one');
+    }
+    if (LEGACY_DEFAULT_PASSWORDS.includes(input.newPassword)) {
+      throw new BadRequestError('This password is too well known. Choose another one');
+    }
+
+    const passwordHash = await argon2.hash(input.newPassword, {
+      memoryCost: ARGON2_MEMORY_COST,
+      timeCost: ARGON2_TIME_COST,
+      parallelism: ARGON2_PARALLELISM,
+    });
+    const updated = await this.userRepo.setPassword(user.id, passwordHash, false);
+    if (!updated) throw new UnauthorizedError('Account is disabled');
+
+    // Anyone who knew the old password is signed out everywhere.
+    await this.tokens.revokeAllUserTokens(user.id);
+    const tokens = await this.tokens.generateTokens(
+      { id: updated.id, role: updated.role, schoolId: updated.schoolId ?? null },
+      undefined,
+      userAgent,
+      ip,
+    );
+    return { user: updated, tokens };
   }
 
   /**

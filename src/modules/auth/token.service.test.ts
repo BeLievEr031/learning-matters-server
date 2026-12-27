@@ -73,6 +73,7 @@ describe('TokenService', () => {
         phone: null,
         status: 'active',
         isActive: true,
+        mustChangePassword: false,
         createdAt: new Date(),
         updatedAt: new Date(),
         deletedAt: null,
@@ -189,7 +190,8 @@ describe('TokenService', () => {
         lastName: null,
         phone: null,
         status: 'active',
-        isActive: false, // inactive!
+        isActive: false,
+        mustChangePassword: false, // inactive!
         createdAt: new Date(),
         updatedAt: new Date(),
         deletedAt: null,

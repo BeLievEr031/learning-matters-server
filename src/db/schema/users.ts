@@ -34,6 +34,8 @@ export const users = pgTable(
     phone: text('phone'),
     status: text('status').default('active').notNull(),
     isActive: boolean('is_active').default(true).notNull(),
+    /** Set for accounts created with a temporary password; cleared when the user picks their own. */
+    mustChangePassword: boolean('must_change_password').default(false).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     deletedAt: timestamp('deleted_at', { withTimezone: true, mode: 'date' }),
