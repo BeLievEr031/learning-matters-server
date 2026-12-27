@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "01700c9a-4dcd-5b18-8cd8-ebb1d390c2bb",
     "name": "Learning Matters API",
-    "description": "Every route of the Learning Matters backend, generated from the server's own route table and Zod validation, so bodies match what the server accepts.\n\n**Start here**\n1. Collection › Variables: set `baseUrl`, `email`, `password` (and `serviceKey` for AI service routes).\n2. Run **Auth › Login**. It saves `accessToken` and `refreshToken`; every request then sends `Authorization: Bearer {{accessToken}}`.\n3. Create requests save the new id (schoolId, gradeId, subjectId…) into variables, so later requests work without copying ids. Paste existing ids into Variables if you prefer.\n\nTo test as another role, change `email`/`password` and run Login again. The server also sets an accessToken cookie on login and prefers it over the header; Login overwrites both, so they stay in step.",
+    "description": "Every route of the Learning Matters backend, generated from the server's own route table and Zod validation, so bodies match what the server accepts.\n\n**Start here**\n1. Collection › Variables: set `baseUrl`, `email`, `password` (and `serviceKey` for AI service routes).\n2. Run **Auth › Login**. It saves `accessToken` and `refreshToken`; every request then sends `Authorization: Bearer {{accessToken}}`.\n3. Create requests save the new id (schoolId, gradeId, subjectId…) into variables, so later requests work without copying ids. Paste existing ids into Variables if you prefer.\n\n**Temporary passwords:** teachers and students created without a `userId` get a one-time password (saved to `temporaryPassword`). Logging in with it gives a token that can only call Change password, Me and Logout; everything else answers `403 PASSWORD_CHANGE_REQUIRED` until the password is changed.\n\nTo test as another role, change `email`/`password` and run Login again. The server also sets an accessToken cookie on login and prefers it over the header; Login overwrites both, so they stay in step.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -45,6 +45,12 @@
       "value": "",
       "type": "string",
       "description": "Set automatically by Auth › Login / Refresh."
+    },
+    {
+      "key": "temporaryPassword",
+      "value": "",
+      "type": "string",
+      "description": "One-time password of the last teacher/student created with a new login (set automatically). Log in with it, then run Auth › Change password."
     },
     {
       "key": "serviceKey",
@@ -327,7 +333,7 @@
                 }
               }
             },
-            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin. Creates an account for someone else: no tokens are returned and your own login is unchanged. Admins can only add users to their own school, and only a super admin can create a super admin.\n\n**Body fields:**\n- `email` (string, email) **required**\n- `password` (string) **required**\n- `role` (string, one of: super_admin, admin, principal, class_teacher, teacher, student, default \"student\")\n- `schoolId` (string, uuid)\n- `firstName` (string, max 100 chars)\n- `lastName` (string, max 100 chars)\n- `phone` (string, max 30 chars)"
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\nCreates an account for someone else: no tokens are returned and your own login is unchanged. Admins can only add users to their own school (their school is used when `schoolId` is left out); only a super admin can create a super admin.\n\n**Body fields:**\n- `email` (string, email) **required**\n- `password` (string, min 12 chars) **required**\n- `role` (string, one of: super_admin, admin, principal, class_teacher, teacher, student, default \"student\")\n- `schoolId` (string, uuid)\n- `firstName` (string, max 100 chars)\n- `lastName` (string, max 100 chars)\n- `phone` (string, max 30 chars)"
           }
         },
         {
@@ -365,7 +371,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "**Auth:** none.\n\n**Body fields:**\n- `email` (string, email) **required**\n- `password` (string) **required**"
+            "description": "**Auth:** none.\n\nIf the response has `user.mustChangePassword: true` (account on a temporary password), every other request answers `403 PASSWORD_CHANGE_REQUIRED` until you run **Auth › Change password**.\n\n**Body fields:**\n- `email` (string, email) **required**\n- `password` (string) **required**"
           },
           "event": [
             {
@@ -491,7 +497,7 @@
                 "logout-all"
               ]
             },
-            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user."
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user.\n\nAlso works while the account is on a temporary password."
           }
         },
         {
@@ -511,7 +517,7 @@
                 "me"
               ]
             },
-            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user."
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user.\n\nAlso works while the account is on a temporary password."
           }
         },
         {
@@ -546,7 +552,7 @@
                 }
               }
             },
-            "description": "**Auth:** Bearer {{accessToken}} (also works while the account is on a temporary password).\n\nAccounts created with a temporary password get `403 PASSWORD_CHANGE_REQUIRED` on every other route until they call this. Signs out all other sessions and returns fresh tokens (saved automatically).\n\n**Body fields:**\n- `currentPassword` (string) **required**\n- `newPassword` (string, at least 12 characters with upper, lower and a number) **required**"
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user.\n\nAlso works while the account is on a temporary password.\n\nChecks the current password, signs out every other session and returns fresh tokens (saved automatically). Clears the temporary-password flag.\n\n**Body fields:**\n- `currentPassword` (string) **required**\n- `newPassword` (string, min 12 chars) **required**"
           },
           "event": [
             {
@@ -555,7 +561,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "if (body.tokens) { pm.collectionVariables.set('accessToken', body.tokens.accessToken); pm.collectionVariables.set('refreshToken', body.tokens.refreshToken); }"
+                  "const tokens = body.tokens || body.data?.tokens || body;",
+                  "if (tokens.accessToken) pm.collectionVariables.set('accessToken', tokens.accessToken);",
+                  "if (tokens.refreshToken) pm.collectionVariables.set('refreshToken', tokens.refreshToken);",
+                  "pm.test('tokens saved', () => pm.expect(pm.collectionVariables.get('accessToken')).to.not.be.empty);"
                 ]
               }
             }
@@ -686,7 +695,7 @@
                 }
               }
             },
-            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin. Only a super admin can create a user with role `super_admin`.\n\n**Body fields:**\n- `email` (string, email) **required**\n- `password` (string) **required**\n- `role` (string, one of: super_admin, admin, principal, class_teacher, teacher, student, default \"student\")"
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin.\n\nOnly a super admin can create a user with role `super_admin`.\n\n**Body fields:**\n- `email` (string, email) **required**\n- `password` (string, min 8 chars) **required**\n- `role` (string, one of: super_admin, admin, principal, class_teacher, teacher, student, default \"student\")"
           },
           "event": [
             {
@@ -915,14 +924,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"employeeId\": \"EMP001\",\n  \"firstName\": \"Asha\",\n  \"lastName\": \"Verma\",\n  \"email\": \"new.user@example.com\",\n  \"phone\": \"9876543210\",\n  \"userId\": \"{{userId}}\",\n  \"joiningDate\": \"2026-12-27\",\n  \"qualification\": \"M.Sc. Physics\",\n  \"status\": \"active\"\n}",
+              "raw": "{\n  \"employeeId\": \"EMP001\",\n  \"firstName\": \"Asha\",\n  \"lastName\": \"Verma\",\n  \"email\": \"new.user@example.com\",\n  \"phone\": \"9876543210\",\n  \"joiningDate\": \"2026-12-27\",\n  \"qualification\": \"M.Sc. Physics\",\n  \"status\": \"active\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Body fields:**\n- `employeeId` (string, max 50 chars) **required**\n- `firstName` (string, max 100 chars) **required**\n- `lastName` (string, max 100 chars) **required**\n- `email` (string, email, max 255 chars) **required**\n- `phone` (string, max 20 chars)\n- `userId` (string, uuid)\n- `joiningDate` (any)\n- `qualification` (string, max 255 chars)\n- `status` (string, one of: active, inactive, on_leave, terminated, default \"active\")\n\nWhen no `userId` is sent, a login account is created and the response includes `data.temporaryPassword` (shown once). The user must change it at first login."
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\nWhen no `userId` is sent (as in this sample), a login account is created: the response includes `data.temporaryPassword` (shown only once, saved to {{temporaryPassword}}). The new user must change it at first login. Add `\"userId\"` to link an existing account instead.\n\n**Body fields:**\n- `employeeId` (string, max 50 chars) **required**\n- `firstName` (string, max 100 chars) **required**\n- `lastName` (string, max 100 chars) **required**\n- `email` (string, email, max 255 chars) **required**\n- `phone` (string, max 20 chars)\n- `userId` (string, uuid)\n- `joiningDate` (any)\n- `qualification` (string, max 255 chars)\n- `status` (string, one of: active, inactive, on_leave, terminated, default \"active\")"
           },
           "event": [
             {
@@ -931,7 +940,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "const d = pm.response.json().data;",
-                  "if (d && d.id) pm.collectionVariables.set('teacherId', d.id);"
+                  "if (d && d.id) pm.collectionVariables.set('teacherId', d.id);",
+                  "if (d && d.temporaryPassword) pm.collectionVariables.set('temporaryPassword', d.temporaryPassword);"
                 ]
               }
             }
@@ -1592,14 +1602,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"admissionNumber\": \"ADM001\",\n  \"firstName\": \"Asha\",\n  \"lastName\": \"Verma\",\n  \"dateOfBirth\": \"2010-05-14\",\n  \"gender\": \"male\",\n  \"email\": \"new.user@example.com\",\n  \"phone\": \"9876543210\",\n  \"guardianName\": \"Ramesh Verma\",\n  \"guardianPhone\": \"9876543211\",\n  \"guardianEmail\": \"parent@example.com\",\n  \"address\": \"12 MG Road\",\n  \"userId\": \"{{userId}}\",\n  \"status\": \"active\"\n}",
+              "raw": "{\n  \"admissionNumber\": \"ADM001\",\n  \"firstName\": \"Asha\",\n  \"lastName\": \"Verma\",\n  \"dateOfBirth\": \"2010-05-14\",\n  \"gender\": \"male\",\n  \"email\": \"new.user@example.com\",\n  \"phone\": \"9876543210\",\n  \"guardianName\": \"Ramesh Verma\",\n  \"guardianPhone\": \"9876543211\",\n  \"guardianEmail\": \"parent@example.com\",\n  \"address\": \"12 MG Road\",\n  \"status\": \"active\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\n**Body fields:**\n- `admissionNumber` (string, max 50 chars) **required**\n- `firstName` (string, max 100 chars) **required**\n- `lastName` (string, max 100 chars) **required**\n- `dateOfBirth` (any)\n- `gender` (string, one of: male, female, other)\n- `email` (string, email, max 255 chars)\n- `phone` (string, max 20 chars)\n- `guardianName` (string, max 200 chars)\n- `guardianPhone` (string, max 20 chars)\n- `guardianEmail` (string, email, max 255 chars)\n- `address` (string, max 500 chars)\n- `userId` (string, uuid)\n- `status` (string, one of: active, inactive, transferred, graduated, suspended, default \"active\")\n\nWhen no `userId` is sent, a login account is created and the response includes `data.temporaryPassword` (shown once). The user must change it at first login."
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, admin, principal.\n\nWhen no `userId` is sent (as in this sample), a login account is created: the response includes `data.temporaryPassword` (shown only once, saved to {{temporaryPassword}}). The new user must change it at first login. Add `\"userId\"` to link an existing account instead.\n\n**Body fields:**\n- `admissionNumber` (string, max 50 chars) **required**\n- `firstName` (string, max 100 chars) **required**\n- `lastName` (string, max 100 chars) **required**\n- `dateOfBirth` (any)\n- `gender` (string, one of: male, female, other)\n- `email` (string, email, max 255 chars)\n- `phone` (string, max 20 chars)\n- `guardianName` (string, max 200 chars)\n- `guardianPhone` (string, max 20 chars)\n- `guardianEmail` (string, email, max 255 chars)\n- `address` (string, max 500 chars)\n- `userId` (string, uuid)\n- `status` (string, one of: active, inactive, transferred, graduated, suspended, default \"active\")"
           },
           "event": [
             {
@@ -1608,7 +1618,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "const d = pm.response.json().data;",
-                  "if (d && d.id) pm.collectionVariables.set('studentId', d.id);"
+                  "if (d && d.id) pm.collectionVariables.set('studentId', d.id);",
+                  "if (d && d.temporaryPassword) pm.collectionVariables.set('temporaryPassword', d.temporaryPassword);"
                 ]
               }
             }
@@ -3833,7 +3844,7 @@
                 }
               }
             },
-            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user.\n\n**Body fields:**\n- `subject` (string) **required**\n- `grade` (string) **required**\n- `topic` (string) **required**\n- `dayNumber` (integer, default 1)\n- `lessonDate` (string)\n- `durationMinutes` (integer, default 30)\n- `totalMarks` (integer, default 25)\n- `questionCounts` (object) **required**\n- `teachingMaterial` (string) **required**\n- `priorDaysConcepts` (array, default [])\n- `priorDaysMisconceptions` (array, default [])"
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** any logged-in user.\n\n**Body fields:**\n- `subject` (string) **required**\n- `grade` (string) **required**\n- `topic` (string) **required**\n- `dayNumber` (integer, default 1)\n- `lessonDate` (string)\n- `durationMinutes` (integer, default 30)\n- `totalMarks` (integer, default 25)\n- `questionCounts` (object) **required**\n- `teachingMaterial` (string, min 10 chars) **required**\n- `priorDaysConcepts` (array, default [])\n- `priorDaysMisconceptions` (array, default [])"
           }
         },
         {
@@ -3997,7 +4008,7 @@
                 }
               ]
             },
-            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher.\n\n**Body:** multipart form-data with the file in `file`.\n\n**Body fields:**\n- `chapterId` (string, uuid) **required**\n- `materialId` (string, uuid)\n- `materialText` (string, max 200000 chars)\n- `title` (string, max 255 chars)\n- `topic` (string, max 255 chars)\n- `gradeLevel` (string, max 100 chars) **required**\n- `ageRange` (string, max 50 chars)\n- `region` (string, max 200 chars, default \"urban and rural India\")\n- `language` (string, max 50 chars, default \"English\")\n- `depth` (string, one of: quick revision, standard, detailed, default \"standard\")\n- `isPublished` (boolean)"
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** teacher.\n\n**Body:** multipart form-data with the file in `file`.\n\n**Body fields:**\n- `chapterId` (string, uuid) **required**\n- `materialId` (string, uuid)\n- `materialText` (string, min 20 chars, max 200000 chars)\n- `title` (string, max 255 chars)\n- `topic` (string, max 255 chars)\n- `gradeLevel` (string, max 100 chars) **required**\n- `ageRange` (string, max 50 chars)\n- `region` (string, max 200 chars, default \"urban and rural India\")\n- `language` (string, max 50 chars, default \"English\")\n- `depth` (string, one of: quick revision, standard, detailed, default \"standard\")\n- `isPublished` (boolean)"
           },
           "event": [
             {
