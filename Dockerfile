@@ -15,7 +15,8 @@ RUN npm run build
 FROM node:26-slim AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+# husky is a devDependency, so its "prepare" hook cannot run in this stage
+RUN npm pkg delete scripts.prepare && npm ci --omit=dev
 
 # Stage 4: Production runtime
 FROM node:26-slim AS runtime
@@ -35,6 +36,11 @@ COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
 COPY --chown=node:node package.json ./
+# Assessment prompts are read from disk at runtime (resolved as dist/../prompts)
+COPY --from=build --chown=node:node /app/src/modules/assessment/prompts ./prompts
+
+# Uploaded files land here; must be writable by the non-root user
+RUN mkdir -p uploads && chown node:node uploads
 
 # Switch to non-root node user
 USER node

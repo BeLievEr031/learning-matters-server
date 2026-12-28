@@ -1,0 +1,106 @@
+# Staging stack for a single EC2 instance.
+# Usage: docker compose -f docker-compose.staging.yml --env-file .env.staging up -d --build
+name: lm-staging
+
+x-app-env: &app-env
+  # sslmode=disable: the bundled Postgres has no TLS, and the app forces TLS
+  # in production mode for any host other than localhost.
+  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?set in .env.staging}@postgres:5432/learning_matters?sslmode=disable
+  REDIS_URL: redis://redis:6379
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set in .env.staging}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set in .env.staging}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: '10m', max-file: '3' }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: learning_matters
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d learning_matters']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  # Runs once per "up", then exits. Also used to run the seed scripts.
+  migrate:
+    build: { context: ., target: build }
+    command: ['npm', 'run', 'db:migrate']
+    environment:
+      <<: *app-env
+      NODE_ENV: development
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    logging: *logging
+
+  api:
+    build: { context: ., target: runtime }
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      NODE_ENV: production
+      PORT: 3000
+      TRUST_PROXY: 1
+      ENABLE_DOCS: 'true'
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173,https://staging-ui.autopilotclinic.cloud}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-500}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AI_SERVICE_API_KEYS: ${AI_SERVICE_API_KEYS:-}
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    logging: *logging
+
+  worker:
+    build: { context: ., target: runtime }
+    restart: unless-stopped
+    command: ['node', 'dist/worker.js']
+    environment:
+      <<: *app-env
+      NODE_ENV: production
+    healthcheck: { disable: true }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    logging: *logging
+
+  # HTTPS in front of the API, with an automatic certificate.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: ['caddy', 'reverse-proxy', '--from', '${STAGING_HOST:?set in .env.staging}', '--to', 'api:3000']
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      - api
+    logging: *logging
+
+volumes:
+  postgres_data:
+  uploads:
+  caddy_data:
