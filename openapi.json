@@ -2199,6 +2199,179 @@
             "example": "2026-06-01T00:00:00.000Z"
           }
         }
+      },
+      "StudyNote": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "88888888-8888-4888-a888-888888888888"
+          },
+          "schoolId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "chapterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teacherId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "example": "Study Notes: Photosynthesis"
+          },
+          "content": {
+            "type": "string",
+            "nullable": true,
+            "description": "Generated notes in Markdown"
+          },
+          "noteType": {
+            "type": "string",
+            "enum": [
+              "study_guide"
+            ]
+          },
+          "fileUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "fileName": {
+            "type": "string",
+            "nullable": true
+          },
+          "fileSize": {
+            "type": "integer",
+            "nullable": true
+          },
+          "mimeType": {
+            "type": "string",
+            "nullable": true,
+            "example": "text/markdown"
+          },
+          "isPublished": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "schoolId",
+          "chapterId",
+          "subjectId",
+          "teacherId",
+          "title",
+          "content",
+          "noteType",
+          "fileUrl",
+          "fileName",
+          "fileSize",
+          "mimeType",
+          "isPublished",
+          "createdAt",
+          "updatedAt",
+          "deletedAt"
+        ]
+      },
+      "GenerateStudyNotesRequest": {
+        "type": "object",
+        "properties": {
+          "chapterId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "33333333-3333-4333-a333-333333333333"
+          },
+          "materialId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Existing chapter material (PDF/image) to generate from. One source required."
+          },
+          "materialText": {
+            "type": "string",
+            "minLength": 20,
+            "description": "Teacher material pasted as text. One source required."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Defaults to \"Study Notes: <topic>\""
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Defaults to the chapter title"
+          },
+          "gradeLevel": {
+            "type": "string",
+            "example": "Class 7"
+          },
+          "ageRange": {
+            "type": "string",
+            "example": "12-13"
+          },
+          "region": {
+            "type": "string",
+            "example": "urban and rural India"
+          },
+          "language": {
+            "type": "string",
+            "example": "English"
+          },
+          "depth": {
+            "type": "string",
+            "enum": [
+              "quick revision",
+              "standard",
+              "detailed"
+            ],
+            "example": "standard"
+          },
+          "isPublished": {
+            "type": "boolean",
+            "description": "Defaults to false so the teacher can review before students see it"
+          }
+        },
+        "required": [
+          "chapterId",
+          "gradeLevel"
+        ]
+      },
+      "UpdateStudyNoteRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Markdown"
+          },
+          "isPublished": {
+            "type": "boolean"
+          }
+        }
       }
     },
     "parameters": {}
@@ -8201,6 +8374,584 @@
           },
           "404": {
             "description": "Subject not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/study-notes": {
+      "post": {
+        "tags": [
+          "Study Notes"
+        ],
+        "summary": "Generate AI study notes from teacher material (Teacher only, Gemini 2.5 Flash)",
+        "description": "Provide exactly one source: `materialId`, a `file` (multipart, PDF/PNG/JPEG/WEBP), or `materialText`. The generated Markdown is saved as a `study_guide` chapter note.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateStudyNotesRequest"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "chapterId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "example": "33333333-3333-4333-a333-333333333333"
+                  },
+                  "materialId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Existing chapter material (PDF/image) to generate from. One source required."
+                  },
+                  "materialText": {
+                    "type": "string",
+                    "minLength": 20,
+                    "description": "Teacher material pasted as text. One source required."
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "description": "Defaults to \"Study Notes: <topic>\""
+                  },
+                  "topic": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "description": "Defaults to the chapter title"
+                  },
+                  "gradeLevel": {
+                    "type": "string",
+                    "example": "Class 7"
+                  },
+                  "ageRange": {
+                    "type": "string",
+                    "example": "12-13"
+                  },
+                  "region": {
+                    "type": "string",
+                    "example": "urban and rural India"
+                  },
+                  "language": {
+                    "type": "string",
+                    "example": "English"
+                  },
+                  "depth": {
+                    "type": "string",
+                    "enum": [
+                      "quick revision",
+                      "standard",
+                      "detailed"
+                    ],
+                    "example": "standard"
+                  },
+                  "isPublished": {
+                    "type": "boolean",
+                    "description": "Defaults to false so the teacher can review before students see it"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "chapterId",
+                  "gradeLevel"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Study notes generated and saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StudyNote"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed, no/multiple sources, or unsupported material type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a teacher, other school, or not assigned to the chapter subject",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Chapter, material, or teacher profile not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "AI generation unavailable (not configured or upstream failure)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Study Notes"
+        ],
+        "summary": "List study notes (school-scoped, newest first)",
+        "description": "Non-super_admin callers only see their own school. Students only see published notes. `mine=true` returns the calling teacher's notes.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "chapterId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "subjectId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "super_admin only"
+            },
+            "required": false,
+            "description": "super_admin only",
+            "name": "schoolId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "isPublished",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "description": "Teachers only"
+            },
+            "required": false,
+            "description": "Teachers only",
+            "name": "mine",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Case-insensitive title match"
+            },
+            "required": false,
+            "description": "Case-insensitive title match",
+            "name": "search",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated study notes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/StudyNote"
+                      }
+                    },
+                    "pageInfo": {
+                      "$ref": "#/components/schemas/PageInfo"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/PaginationMeta"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data",
+                    "pageInfo"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters or cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No school on account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Teacher profile not found (mine=true)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/study-notes/{id}": {
+      "get": {
+        "tags": [
+          "Study Notes"
+        ],
+        "summary": "Get a study note by ID",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "88888888-8888-4888-a888-888888888888"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Study note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StudyNote"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Note belongs to another school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Study note not found (or unpublished, for students)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Study Notes"
+        ],
+        "summary": "Edit or publish a study note (authoring teacher, school admin, super_admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "88888888-8888-4888-a888-888888888888"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStudyNoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Study note updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StudyNote"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed or empty body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, another school, or not the authoring teacher",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Study note not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Study Notes"
+        ],
+        "summary": "Soft-delete a study note (authoring teacher, school admin, super_admin)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "88888888-8888-4888-a888-888888888888"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Study note deleted"
+          },
+          "400": {
+            "description": "Invalid UUID format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role not allowed, another school, or not the authoring teacher",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Study note not found",
             "content": {
               "application/json": {
                 "schema": {

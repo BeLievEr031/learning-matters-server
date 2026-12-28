@@ -20,6 +20,7 @@ import { teachersRouter } from './modules/teachers/teachers.routes.js';
 import { studentsRouter } from './modules/students/students.routes.js';
 import { teacherAssignmentsRouter } from './modules/teacher-assignments/teacher-assignments.routes.js';
 import { auditLogsRouter } from './modules/audit-logs/audit-logs.routes.js';
+import { assessmentRouter } from './modules/assessment/assessment.routes.js';
 import { labPracticalsRouter } from './modules/lab-practicals/lab-practicals.routes.js';
 import {
   taughtMaterialsBodyParser,
@@ -97,6 +98,7 @@ export function createApp(): Express {
   app.use(`${API_V1}/students`, studentsRouter);
   app.use(`${API_V1}/teacher-assignments`, teacherAssignmentsRouter);
   app.use(`${API_V1}/audit-logs`, auditLogsRouter);
+  app.use(`${API_V1}/assessments`, assessmentRouter);
   app.use(`${API_V1}/lab-practicals`, labPracticalsRouter);
   app.use(`${API_V1}/taught-materials`, taughtMaterialsRouter);
 

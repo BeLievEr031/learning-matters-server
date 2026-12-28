@@ -197,6 +197,32 @@ export interface GeneratePaperInput {
   priorDaysMisconceptions?: { misconception_id: string; name?: string; description?: string }[];
 }
 
+export interface GenerateFromMaterialInput {
+  subject: string;
+  grade: string;
+  chapterName?: string;
+  chapter_name?: string;
+  chapter?: string;
+  topic?: string;
+  TEACHING_MATERIAL?: string;
+  teaching_material?: string;
+  teachingMaterial?: string;
+  dayNumber?: number;
+  day_number?: number;
+  lessonDate?: string;
+  lesson_date?: string;
+  durationMinutes?: number;
+  duration_minutes?: number;
+  totalMarks?: number;
+  total_marks?: number;
+  questionCounts?: Record<string, number>;
+  question_counts?: Record<string, number>;
+  priorDaysConcepts?: { concept_id: string; name?: string; description?: string }[];
+  prior_days_concepts?: { concept_id: string; name?: string; description?: string }[];
+  priorDaysMisconceptions?: { misconception_id: string; name?: string; description?: string }[];
+  prior_days_misconceptions?: { misconception_id: string; name?: string; description?: string }[];
+}
+
 export interface ValidationStats {
   computedMarks: number;
   noveltyRatio: number;

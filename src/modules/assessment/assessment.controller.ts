@@ -17,6 +17,19 @@ export class AssessmentController {
     }
   };
 
+  generateFromMaterial = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const result = await generateDiagnosticPaper(req.body as GeneratePaperInput);
+      res.status(200).json({
+        success: true,
+        data: result.paper,
+        validationStats: result.validationStats,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   evaluateSubmission = (req: Request, res: Response, next: NextFunction): void => {
     try {
       const { paper, studentSubmission } = req.body as {
@@ -37,6 +50,23 @@ export class AssessmentController {
 export const assessmentController = new AssessmentController();
 
 export async function handleGeneratePaper(req: Request, res: Response): Promise<void> {
+  try {
+    const result = await generateDiagnosticPaper(req.body as GeneratePaperInput);
+    res.status(200).json({
+      success: true,
+      data: result.paper,
+      validationStats: result.validationStats,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Failed to generate paper';
+    res.status(400).json({
+      success: false,
+      message,
+    });
+  }
+}
+
+export async function handleGenerateFromMaterial(req: Request, res: Response): Promise<void> {
   try {
     const result = await generateDiagnosticPaper(req.body as GeneratePaperInput);
     res.status(200).json({

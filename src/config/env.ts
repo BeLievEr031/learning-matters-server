@@ -67,6 +67,9 @@ export const envSchema = z.object({
       'Each AI_SERVICE_API_KEYS key must be at least 32 characters',
     ),
   METRICS_TOKEN: z.string().optional(),
+
+  // AI (Google Gemini) — optional; AI endpoints return 503 when missing
+  GEMINI_API_KEY: z.string().optional(),
 });
 
 export function parseEnv(rawEnv: NodeJS.ProcessEnv = process.env) {

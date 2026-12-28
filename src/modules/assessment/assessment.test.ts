@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../../app.js';
 import { validateGeneratedPaper } from './validators/paperValidator.js';
 import { buildPrompts, buildTypeModulesBlock } from './builders/promptBuilder.js';
 import {
@@ -9,8 +11,10 @@ import {
 import {
   AssessmentController,
   handleGeneratePaper,
+  handleGenerateFromMaterial,
   handleEvaluateSubmission,
 } from './assessment.controller.js';
+import { generateFromMaterialSchema } from './assessment.schemas.js';
 import type {
   AssessmentPaper,
   GeneratePaperInput,
@@ -515,6 +519,160 @@ describe('Assessment Module - Unit Tests', () => {
       await handleGeneratePaper(req, res);
       expect(responseStatus).toBe(400);
       expect((responseBody as { success: boolean; message: string }).success).toBe(false);
+    });
+
+    it('handleGenerateFromMaterial returns 400 when GEMINI_API_KEY is not configured', async () => {
+      const req = {
+        body: {
+          subject: 'physics',
+          grade: '10',
+          topic: 'Light - Reflection and Refraction',
+          questionCounts: { mcq_single: 2 },
+          teachingMaterial: 'Light reflects off smooth surfaces at the same angle.',
+        },
+      } as Request;
+
+      let responseStatus = 0;
+      let responseBody: unknown;
+
+      const res = {
+        status: (s: number) => {
+          responseStatus = s;
+          return {
+            json: (data: unknown) => {
+              responseBody = data;
+              return res;
+            },
+          };
+        },
+      } as unknown as Response;
+
+      await handleGenerateFromMaterial(req, res);
+      expect(responseStatus).toBe(400);
+      expect((responseBody as { success: boolean; message: string }).success).toBe(false);
+    });
+
+    it('AssessmentController.generateFromMaterial calls next(error) on service failure', async () => {
+      const controller = new AssessmentController();
+      const req = {
+        body: {
+          subject: 'physics',
+          grade: '10',
+          topic: 'Light',
+          questionCounts: { mcq_single: 1 },
+          teachingMaterial: 'Test material here',
+        },
+      } as Request;
+
+      const next = vi.fn();
+      const res = {
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+      } as unknown as Response;
+
+      await controller.generateFromMaterial(req, res, next);
+      expect(next).toHaveBeenCalled();
+    });
+  });
+
+  describe('generateFromMaterialSchema', () => {
+    it('successfully parses client payload with TEACHING_MATERIAL and chapterName', () => {
+      const rawInput = {
+        subject: 'Science',
+        grade: '10',
+        chapterName: 'Electricity and Magnetism',
+        TEACHING_MATERIAL: 'Ohm’s law states that current is directly proportional to voltage.',
+      };
+
+      const parsed = generateFromMaterialSchema.parse(rawInput);
+      expect(parsed.subject).toBe('Science');
+      expect(parsed.grade).toBe('10');
+      expect(parsed.topic).toBe('Electricity and Magnetism');
+      expect(parsed.teachingMaterial).toBe(
+        'Ohm’s law states that current is directly proportional to voltage.',
+      );
+      expect(parsed.questionCounts).toEqual({
+        mcq_single: 3,
+        true_false: 2,
+        fill_blank: 2,
+      });
+      expect(parsed.totalMarks).toBe(7); // 3*1 + 2*1 + 2*1
+      expect(parsed.dayNumber).toBe(1);
+    });
+
+    it('accepts snake_case teaching_material and chapter_name', () => {
+      const rawInput = {
+        subject: 'History',
+        grade: '9',
+        chapter_name: 'The French Revolution',
+        teaching_material: 'The storming of the Bastille occurred on 14 July 1789.',
+        total_marks: 15,
+        question_counts: {
+          mcq_single: 5,
+          short_answer: 5,
+        },
+      };
+
+      const parsed = generateFromMaterialSchema.parse(rawInput);
+      expect(parsed.topic).toBe('The French Revolution');
+      expect(parsed.teachingMaterial).toContain('Bastille');
+      expect(parsed.totalMarks).toBe(15);
+      expect(parsed.questionCounts).toEqual({
+        mcq_single: 5,
+        short_answer: 5,
+      });
+    });
+
+    it('fails when TEACHING_MATERIAL is missing or too short', () => {
+      expect(() =>
+        generateFromMaterialSchema.parse({
+          subject: 'Math',
+          grade: '8',
+          chapterName: 'Linear Equations',
+          TEACHING_MATERIAL: 'short',
+        }),
+      ).toThrow();
+    });
+
+    it('fails when chapter name or topic is missing', () => {
+      expect(() =>
+        generateFromMaterialSchema.parse({
+          subject: 'Math',
+          grade: '8',
+          TEACHING_MATERIAL: 'Valid teaching material content with enough length.',
+        }),
+      ).toThrow();
+    });
+  });
+
+  describe('Assessment Routes Integration', () => {
+    const app = createApp();
+
+    it('POST /api/v1/assessments/generate requires authentication', async () => {
+      const res = await request(app)
+        .post('/api/v1/assessments/generate')
+        .send({
+          subject: 'Physics',
+          grade: '10',
+          topic: 'Optics',
+          questionCounts: { mcq_single: 1 },
+          teachingMaterial: 'Valid teaching material text.',
+        });
+
+      expect(res.status).toBe(401);
+    });
+
+    it('POST /api/v1/assessments/generate-from-material is accessible unauthenticated and validates body', async () => {
+      const invalidRes = await request(app)
+        .post('/api/v1/assessments/generate-from-material')
+        .send({
+          subject: 'Physics',
+          grade: '10',
+          // missing TEACHING_MATERIAL and chapterName
+        });
+
+      expect(invalidRes.status).toBe(400);
+      expect(invalidRes.body.error.code).toBe('VALIDATION_ERROR');
     });
   });
 });

@@ -3590,6 +3590,241 @@ registry.registerPath({
   },
 });
 
+// ---------------------------------------------------------------------------
+// Study Notes (AI, Gemini 2.5 Flash)
+// ---------------------------------------------------------------------------
+export const StudyNoteSchema = z
+  .object({
+    id: z.uuid().openapi({ example: '88888888-8888-4888-a888-888888888888' }),
+    schoolId: z.uuid(),
+    chapterId: z.uuid(),
+    subjectId: z.uuid(),
+    teacherId: z.uuid(),
+    title: z.string().openapi({ example: 'Study Notes: Photosynthesis' }),
+    content: z.string().nullable().openapi({ description: 'Generated notes in Markdown' }),
+    noteType: z.literal('study_guide'),
+    fileUrl: z.string().nullable(),
+    fileName: z.string().nullable(),
+    fileSize: z.number().int().nullable(),
+    mimeType: z.string().nullable().openapi({ example: 'text/markdown' }),
+    isPublished: z.boolean(),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+    deletedAt: z.iso.datetime().nullable(),
+  })
+  .openapi('StudyNote');
+
+const GenerateStudyNotesFieldsSchema = z.object({
+  chapterId: z.uuid().openapi({ example: '33333333-3333-4333-a333-333333333333' }),
+  materialId: z.uuid().optional().openapi({
+    description: 'Existing chapter material (PDF/image) to generate from. One source required.',
+  }),
+  materialText: z.string().min(20).optional().openapi({
+    description: 'Teacher material pasted as text. One source required.',
+  }),
+  title: z
+    .string()
+    .max(255)
+    .optional()
+    .openapi({ description: 'Defaults to "Study Notes: <topic>"' }),
+  topic: z.string().max(255).optional().openapi({ description: 'Defaults to the chapter title' }),
+  gradeLevel: z.string().openapi({ example: 'Class 7' }),
+  ageRange: z.string().optional().openapi({ example: '12-13' }),
+  region: z.string().optional().openapi({ example: 'urban and rural India' }),
+  language: z.string().optional().openapi({ example: 'English' }),
+  depth: z
+    .enum(['quick revision', 'standard', 'detailed'])
+    .optional()
+    .openapi({ example: 'standard' }),
+  isPublished: z.boolean().optional().openapi({
+    description: 'Defaults to false so the teacher can review before students see it',
+  }),
+});
+
+export const GenerateStudyNotesRequestSchema = GenerateStudyNotesFieldsSchema.openapi(
+  'GenerateStudyNotesRequest',
+);
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/study-notes',
+  tags: ['Study Notes'],
+  summary: 'Generate AI study notes from teacher material (Teacher only, Gemini 2.5 Flash)',
+  description:
+    'Provide exactly one source: `materialId`, a `file` (multipart, PDF/PNG/JPEG/WEBP), or `materialText`. The generated Markdown is saved as a `study_guide` chapter note.',
+  security: [{ [bearerAuth.name]: [] }],
+  request: {
+    body: {
+      content: {
+        'application/json': { schema: GenerateStudyNotesRequestSchema },
+        'multipart/form-data': {
+          schema: GenerateStudyNotesFieldsSchema.extend({
+            file: z.string().optional().openapi({ type: 'string', format: 'binary' }),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Study notes generated and saved',
+      content: { 'application/json': { schema: z.object({ data: StudyNoteSchema }) } },
+    },
+    400: {
+      description: 'Validation failed, no/multiple sources, or unsupported material type',
+      content: { 'application/json': { schema: ErrorResponseSchema } },
+    },
+    401: {
+      description: 'Authentication required',
+      content: { 'application/json': { schema: ErrorResponseSchema } },
+    },
+    403: {
+      description: 'Not a teacher, other school, or not assigned to the chapter subject',
+      content: { 'application/json': { schema: ErrorResponseSchema } },
+    },
+    404: {
+      description: 'Chapter, material, or teacher profile not found',
+      content: { 'application/json': { schema: ErrorResponseSchema } },
+    },
+    503: {
+      description: 'AI generation unavailable (not configured or upstream failure)',
+      content: { 'application/json': { schema: ErrorResponseSchema } },
+    },
+  },
+});
+
+const studyNoteIdParams = z.object({
+  id: z.uuid().openapi({ example: '88888888-8888-4888-a888-888888888888' }),
+});
+
+const studyNoteErrors = (forbidden: string, notFound = 'Study note not found') => ({
+  401: {
+    description: 'Authentication required',
+    content: { 'application/json': { schema: ErrorResponseSchema } },
+  },
+  403: {
+    description: forbidden,
+    content: { 'application/json': { schema: ErrorResponseSchema } },
+  },
+  404: {
+    description: notFound,
+    content: { 'application/json': { schema: ErrorResponseSchema } },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/study-notes',
+  tags: ['Study Notes'],
+  summary: 'List study notes (school-scoped, newest first)',
+  description:
+    "Non-super_admin callers only see their own school. Students only see published notes. `mine=true` returns the calling teacher's notes.",
+  security: [{ [bearerAuth.name]: [] }],
+  request: {
+    query: z.object({
+      limit: z.coerce.number().int().min(1).optional().openapi({ example: 20 }),
+      cursor: z.string().optional(),
+      chapterId: z.uuid().optional(),
+      subjectId: z.uuid().optional(),
+      schoolId: z.uuid().optional().openapi({ description: 'super_admin only' }),
+      isPublished: z.enum(['true', 'false']).optional(),
+      mine: z.enum(['true', 'false']).optional().openapi({ description: 'Teachers only' }),
+      search: z.string().optional().openapi({ description: 'Case-insensitive title match' }),
+    }),
+  },
+  responses: {
+    200: {
+      description: 'Paginated study notes',
+      content: {
+        'application/json': {
+          schema: z.object({
+            success: z.boolean(),
+            data: z.array(StudyNoteSchema),
+            pageInfo: PageInfoSchema,
+            meta: PaginationMetaSchema.optional(),
+          }),
+        },
+      },
+    },
+    400: {
+      description: 'Invalid query parameters or cursor',
+      content: { 'application/json': { schema: ErrorResponseSchema } },
+    },
+    ...studyNoteErrors('No school on account', 'Teacher profile not found (mine=true)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/study-notes/{id}',
+  tags: ['Study Notes'],
+  summary: 'Get a study note by ID',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: studyNoteIdParams },
+  responses: {
+    200: {
+      description: 'Study note',
+      content: { 'application/json': { schema: z.object({ data: StudyNoteSchema }) } },
+    },
+    400: {
+      description: 'Invalid UUID format',
+      content: { 'application/json': { schema: ErrorResponseSchema } },
+    },
+    ...studyNoteErrors(
+      'Note belongs to another school',
+      'Study note not found (or unpublished, for students)',
+    ),
+  },
+});
+
+export const UpdateStudyNoteRequestSchema = z
+  .object({
+    title: z.string().min(1).max(255).optional(),
+    content: z.string().min(1).optional().openapi({ description: 'Markdown' }),
+    isPublished: z.boolean().optional(),
+  })
+  .openapi('UpdateStudyNoteRequest');
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/v1/study-notes/{id}',
+  tags: ['Study Notes'],
+  summary: 'Edit or publish a study note (authoring teacher, school admin, super_admin)',
+  security: [{ [bearerAuth.name]: [] }],
+  request: {
+    params: studyNoteIdParams,
+    body: { content: { 'application/json': { schema: UpdateStudyNoteRequestSchema } } },
+  },
+  responses: {
+    200: {
+      description: 'Study note updated',
+      content: { 'application/json': { schema: z.object({ data: StudyNoteSchema }) } },
+    },
+    400: {
+      description: 'Validation failed or empty body',
+      content: { 'application/json': { schema: ErrorResponseSchema } },
+    },
+    ...studyNoteErrors('Role not allowed, another school, or not the authoring teacher'),
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/v1/study-notes/{id}',
+  tags: ['Study Notes'],
+  summary: 'Soft-delete a study note (authoring teacher, school admin, super_admin)',
+  security: [{ [bearerAuth.name]: [] }],
+  request: { params: studyNoteIdParams },
+  responses: {
+    204: { description: 'Study note deleted' },
+    400: {
+      description: 'Invalid UUID format',
+      content: { 'application/json': { schema: ErrorResponseSchema } },
+    },
+    ...studyNoteErrors('Role not allowed, another school, or not the authoring teacher'),
+  },
+});
+
 registerLabPracticalPaths(registry, {
   bearerAuth,
   ErrorResponseSchema,
