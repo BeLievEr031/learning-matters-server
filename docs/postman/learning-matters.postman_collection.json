@@ -3692,14 +3692,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"topicId\": \"{{topicId}}\",\n  \"schoolId\": \"{{schoolId}}\",\n  \"gradeId\": \"{{gradeId}}\",\n  \"subjectId\": \"{{subjectId}}\",\n  \"chapterId\": \"{{chapterId}}\",\n  \"taughtMaterial\": \"Today we learnt Ohm's law. The current through a conductor is directly proportional to the potential difference across it (V = IR). We verified it with a rheostat, ammeter and voltmeter and plotted a V-I graph.\"\n}",
+              "raw": "{\n  \"topicId\": \"{{topicId}}\",\n  \"schoolId\": \"{{schoolId}}\",\n  \"gradeId\": \"{{gradeId}}\",\n  \"subjectId\": \"{{subjectId}}\",\n  \"chapterId\": \"{{chapterId}}\",\n  \"title\": \"Ohm's law\",\n  \"taughtMaterial\": \"Today we learnt Ohm's law. The current through a conductor is directly proportional to the potential difference across it (V = IR). We verified it with a rheostat, ammeter and voltmeter and plotted a V-I graph.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, teacher, class_teacher.\n\n**Body fields:**\n- `topicId` (string, max 100 chars)\n- `schoolId` (string, uuid)\n- `gradeId` (string, uuid) **required**\n- `subjectId` (string, uuid) **required**\n- `chapterId` (string, uuid) **required**\n- `taughtMaterial` (string, max 2000000 chars) **required**"
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, teacher, class_teacher.\n\n**Body fields:**\n- `topicId` (string, max 100 chars)\n- `schoolId` (string, uuid)\n- `gradeId` (string, uuid) **required**\n- `subjectId` (string, uuid) **required**\n- `chapterId` (string, uuid) **required**\n- `title` (string, max 200 chars)\n- `taughtMaterial` (string, max 2000000 chars) **required**"
           },
           "event": [
             {
@@ -3713,6 +3713,52 @@
               }
             }
           ]
+        },
+        {
+          "name": "List taught materials (teacher)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/taught-materials?chapterId={{chapterId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "taught-materials"
+              ],
+              "query": [
+                {
+                  "key": "chapterId",
+                  "value": "{{chapterId}}"
+                },
+                {
+                  "key": "gradeId",
+                  "value": "{{gradeId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "subjectId",
+                  "value": "{{subjectId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "schoolId",
+                  "value": "{{schoolId}}",
+                  "disabled": true,
+                  "description": "super_admin only"
+                },
+                {
+                  "key": "limit",
+                  "value": "50",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "**Auth:** Bearer {{accessToken}}. **Roles:** super_admin, teacher, class_teacher.\n\nLessons for the caller's school, newest first. Each row has `title`, a `preview` of the first 280 characters, `materialLength`, and `hasNotes` / `hasQuiz` instead of the full text, notes and quiz (get one by topicId for those).\n\n**Query:** `chapterId`, `gradeId`, `subjectId` (uuids, all optional), `schoolId` (super_admin only), `limit` (1–100, default 50)."
+          }
         },
         {
           "name": "Get taught material by topicId",

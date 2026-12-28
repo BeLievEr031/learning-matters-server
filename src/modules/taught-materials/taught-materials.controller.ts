@@ -7,6 +7,7 @@ import {
 import { isServiceRequest } from '../../middleware/service-auth.js';
 import type {
   CreateTaughtMaterialInput,
+  ListTaughtMaterialsQuery,
   SaveTaughtContentInput,
 } from './taught-materials.schemas.js';
 
@@ -27,6 +28,18 @@ export class TaughtMaterialsController {
         callerOf(req, res),
       );
       res.status(201).json({ data: material });
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const items = await this.service.list(
+        req.query as unknown as ListTaughtMaterialsQuery,
+        callerOf(req, res),
+      );
+      res.status(200).json({ data: items });
     } catch (err) {
       next(err);
     }

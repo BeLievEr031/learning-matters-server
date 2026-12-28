@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   taughtMaterialsRepository,
+  type TaughtMaterialSummary,
   type TaughtMaterialsRepository,
 } from './taught-materials.repository.js';
 import { schoolsRepository, type SchoolsRepository } from '../schools/schools.repository.js';
@@ -12,6 +13,7 @@ import type { TaughtMaterial } from '../../db/schema/taught-materials.js';
 import type { UserRole } from '../../db/schema/users.js';
 import type {
   CreateTaughtMaterialInput,
+  ListTaughtMaterialsQuery,
   SaveTaughtContentInput,
 } from './taught-materials.schemas.js';
 import {
@@ -69,6 +71,7 @@ export class TaughtMaterialsService {
         gradeId: input.gradeId,
         subjectId: input.subjectId,
         chapterId: input.chapterId,
+        title: input.title ?? null,
         taughtMaterial: input.taughtMaterial,
         createdBy: caller.userId ?? null,
       });
@@ -78,6 +81,23 @@ export class TaughtMaterialsService {
       }
       throw err;
     }
+  }
+
+  /**
+   * Materials of one school, newest first, without the full text, notes or
+   * quiz (fetch one by topic id for those). Teachers see their own school;
+   * a super admin may pick any school or leave it out.
+   */
+  async list(query: ListTaughtMaterialsQuery, caller: Caller): Promise<TaughtMaterialSummary[]> {
+    let schoolId = query.schoolId;
+    if (caller.role !== 'super_admin') {
+      if (!caller.schoolId) throw new ForbiddenError('Forbidden: No school context');
+      if (schoolId && schoolId !== caller.schoolId) {
+        throw new ForbiddenError('Forbidden: You can only list materials of your own school');
+      }
+      schoolId = caller.schoolId;
+    }
+    return this.repo.list({ ...query, schoolId });
   }
 
   /** One material by topic id (staff of its school, super_admin, or the AI service). */

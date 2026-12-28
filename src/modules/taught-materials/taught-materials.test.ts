@@ -37,6 +37,7 @@ const row: TaughtMaterial = {
   gradeId: ids.grade,
   subjectId: ids.subject,
   chapterId: ids.chapter,
+  title: "Ohm's law",
   taughtMaterial: 'Ohm’s law',
   notes: null,
   quiz: null,
@@ -115,6 +116,56 @@ describe('Taught materials API', () => {
 
     it('requires a login (401)', async () => {
       const res = await request(createApp()).post('/api/v1/taught-materials').send(body());
+      expect(res.status).toBe(401);
+    });
+  });
+
+  describe('GET /api/v1/taught-materials', () => {
+    const summary = {
+      id: row.id,
+      topicId: row.topicId,
+      title: row.title,
+      schoolId: ids.school,
+      gradeId: ids.grade,
+      subjectId: ids.subject,
+      chapterId: ids.chapter,
+      preview: 'Ohm’s law',
+      materialLength: 9,
+      hasNotes: false,
+      hasQuiz: false,
+      createdBy: ids.user,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
+
+    it("lists a chapter's materials for a teacher, with default limit", async () => {
+      const list = vi.spyOn(taughtMaterialsService, 'list').mockResolvedValue([summary]);
+      const res = await request(createApp())
+        .get(`/api/v1/taught-materials?chapterId=${ids.chapter}`)
+        .set('Authorization', `Bearer ${classTeacher}`);
+      expect(res.status).toBe(200);
+      expect(res.body.data[0].topicId).toBe('phy-10-ohms-law');
+      expect(list).toHaveBeenCalledWith(
+        { chapterId: ids.chapter, limit: 50 },
+        expect.objectContaining({ role: 'class_teacher', schoolId: ids.school }),
+      );
+    });
+
+    it('rejects bad filters (400) and other roles (403)', async () => {
+      const app = createApp();
+      const bad = await request(app)
+        .get('/api/v1/taught-materials?chapterId=nope&limit=500')
+        .set('Authorization', `Bearer ${teacher}`);
+      const student = await request(app)
+        .get('/api/v1/taught-materials')
+        .set('Authorization', `Bearer ${token('student', ids.school)}`);
+      expect([bad.status, student.status]).toEqual([400, 403]);
+    });
+
+    it('is not open to the AI service key (401)', async () => {
+      const res = await request(createApp())
+        .get('/api/v1/taught-materials')
+        .set('X-Service-Key', SERVICE_KEY);
       expect(res.status).toBe(401);
     });
   });

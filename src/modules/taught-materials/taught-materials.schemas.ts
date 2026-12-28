@@ -22,6 +22,8 @@ export const createTaughtMaterialSchema = z.object({
   gradeId: z.uuid('Invalid grade ID format'),
   subjectId: z.uuid('Invalid subject ID format'),
   chapterId: z.uuid('Invalid chapter ID format'),
+  /** Optional short name for the lesson, shown in the teacher's list. */
+  title: z.string().trim().min(1, 'title must not be empty').max(200).optional(),
   taughtMaterial: z
     .string({ error: 'taughtMaterial is required' })
     .trim()
@@ -42,8 +44,19 @@ export const saveTaughtContentSchema = z.object({
   }),
 });
 
+/** Query for GET /api/v1/taught-materials: newest first, without the full text. */
+export const listTaughtMaterialsQuerySchema = z.object({
+  /** super_admin only; teachers always see their own school. */
+  schoolId: z.uuid('Invalid school ID format').optional(),
+  gradeId: z.uuid('Invalid grade ID format').optional(),
+  subjectId: z.uuid('Invalid subject ID format').optional(),
+  chapterId: z.uuid('Invalid chapter ID format').optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
 export const topicIdParamSchema = z.object({ topicId });
 
 export type CreateTaughtMaterialInput = z.infer<typeof createTaughtMaterialSchema>;
+export type ListTaughtMaterialsQuery = z.infer<typeof listTaughtMaterialsQuerySchema>;
 export type SaveTaughtContentInput = z.infer<typeof saveTaughtContentSchema>;
 export type TaughtContentType = (typeof TAUGHT_CONTENT_TYPES)[number];

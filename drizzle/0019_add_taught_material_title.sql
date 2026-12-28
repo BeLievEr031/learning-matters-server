@@ -1,0 +1,1 @@
+ALTER TABLE "taught_materials" ADD COLUMN "title" text;

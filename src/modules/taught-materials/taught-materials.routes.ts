@@ -6,6 +6,7 @@ import { authorize } from '../../middleware/authorize.js';
 import { authenticateUserOrService, requireServiceKey } from '../../middleware/service-auth.js';
 import {
   createTaughtMaterialSchema,
+  listTaughtMaterialsQuerySchema,
   saveTaughtContentSchema,
   TAUGHT_MATERIAL_BODY_LIMIT,
   topicIdParamSchema,
@@ -32,6 +33,16 @@ taughtMaterialsRouter.post(
   authorize(...ROLES),
   validate({ body: createTaughtMaterialSchema }),
   taughtMaterialsController.create,
+);
+
+// List materials (newest first, without the full text) for the teacher's
+// school, optionally for one grade, subject or chapter
+taughtMaterialsRouter.get(
+  '/',
+  authenticate,
+  authorize(...ROLES),
+  validate({ query: listTaughtMaterialsQuerySchema }),
+  taughtMaterialsController.list,
 );
 
 // Get a taught material (with its notes and quiz) by topic id:

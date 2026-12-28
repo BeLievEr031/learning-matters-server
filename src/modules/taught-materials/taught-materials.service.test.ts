@@ -48,6 +48,7 @@ const material = (over: Partial<TaughtMaterial> = {}): TaughtMaterial => ({
   gradeId: ids.grade,
   subjectId: ids.subject,
   chapterId: ids.chapter,
+  title: null,
   taughtMaterial: 'Today we learnt Ohm’s law: V = IR.',
   notes: null,
   quiz: null,
@@ -129,10 +130,17 @@ describe('TaughtMaterialsService', () => {
         gradeId: ids.grade,
         subjectId: ids.subject,
         chapterId: ids.chapter,
+        title: null,
         taughtMaterial: 'Today we learnt Ohm’s law: V = IR.',
         createdBy: ids.user,
       });
       expect(teacherTeaches).toHaveBeenCalledWith(ids.teacher, ids.grade, ids.subject);
+    });
+
+    it('stores the lesson title when given', async () => {
+      const create = vi.spyOn(repo, 'create').mockResolvedValue(material());
+      await service.create(input({ title: "Ohm's law" }), teacher);
+      expect(create.mock.calls[0]?.[0]).toMatchObject({ title: "Ohm's law" });
     });
 
     it('generates a topic id when none is given', async () => {
@@ -187,6 +195,34 @@ describe('TaughtMaterialsService', () => {
       await expect(service.create(input(), teacher)).rejects.toThrow(
         'Taught material with topicId "phy-10-ohms-law" already exists',
       );
+    });
+  });
+
+  describe('list', () => {
+    const query = { chapterId: ids.chapter, limit: 50 };
+
+    it('always limits a teacher to their own school', async () => {
+      const list = vi.spyOn(repo, 'list').mockResolvedValue([]);
+      await service.list(query, teacher);
+      expect(list).toHaveBeenCalledWith({ ...query, schoolId: ids.school });
+    });
+
+    it("refuses a teacher asking for another school's materials", async () => {
+      const list = vi.spyOn(repo, 'list');
+      await expect(
+        service.list({ ...query, schoolId: ids.otherSchool }, teacher),
+      ).rejects.toBeInstanceOf(ForbiddenError);
+      await expect(service.list(query, { ...teacher, schoolId: null })).rejects.toBeInstanceOf(
+        ForbiddenError,
+      );
+      expect(list).not.toHaveBeenCalled();
+    });
+
+    it('lets a super admin pick any school or none', async () => {
+      const list = vi.spyOn(repo, 'list').mockResolvedValue([]);
+      await service.list({ ...query, schoolId: ids.otherSchool }, superAdmin);
+      await service.list(query, superAdmin);
+      expect(list.mock.calls.map(([f]) => f.schoolId)).toEqual([ids.otherSchool, undefined]);
     });
   });
 

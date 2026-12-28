@@ -28,6 +28,8 @@ export const taughtMaterials = pgTable(
     chapterId: uuid('chapter_id')
       .notNull()
       .references(() => chapters.id, { onDelete: 'cascade' }),
+    /** Short name the teacher gives the lesson, e.g. "Ohm's law". */
+    title: text('title'),
     /** The taught content as text; can be very large. */
     taughtMaterial: text('taught_material').notNull(),
     /** AI notes JSON, stored by POST /:topicId/content. */
