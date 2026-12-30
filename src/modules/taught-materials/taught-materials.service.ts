@@ -22,6 +22,9 @@ import {
   ForbiddenError,
   NotFoundError,
 } from '../../lib/app-error.js';
+import { validateTaughtContent } from './taught-content.contract.js';
+import { enqueueLessonReady } from '../../jobs/push.queue.js';
+import { logger } from '../../lib/logger.js';
 
 /** Who is calling, from the access token. */
 export interface Caller {
@@ -48,6 +51,10 @@ export class TaughtMaterialsService {
     private readonly gradesRepo: GradesRepository = gradesRepository,
     private readonly chaptersRepo: ChaptersRepository = chaptersRepository,
     private readonly teachersRepo: TeachersRepository = teachersRepository,
+    /** Tells students when a lesson's notes are ready (push job). */
+    private readonly notifyLessonReady: (
+      taughtMaterialId: string,
+    ) => Promise<void> = enqueueLessonReady,
   ) {}
 
   /**
@@ -123,10 +130,18 @@ export class TaughtMaterialsService {
     if (!caller.isService) {
       throw new ForbiddenError('Forbidden: Only the AI service can store notes and quizzes');
     }
+    const problem = validateTaughtContent(input.type, input.data);
+    if (problem) throw new BadRequestError(problem);
     const material = await this.repo.findByTopicId(topicId);
     if (!material) throw new NotFoundError('Taught material not found');
     const updated = await this.repo.saveContent(material.id, input.type, input.data);
     if (!updated) throw new NotFoundError('Taught material not found');
+    // First notes for this lesson: let the grade know. A failed push must not fail the save.
+    if (input.type === 'notes' && material.notes === null) {
+      await this.notifyLessonReady(material.id).catch((err: unknown) => {
+        logger.warn({ err, topicId }, 'Could not queue the lesson-ready push');
+      });
+    }
     return updated;
   }
 

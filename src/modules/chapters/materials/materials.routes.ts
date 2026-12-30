@@ -10,6 +10,7 @@ import {
   chapterIdParamSchema,
   chapterMaterialParamsSchema,
 } from './materials.schemas.js';
+import { restrictStudentToOwnGrade } from '../../students/student-access.middleware.js';
 
 export const chapterMaterialsRouter: Router = Router({ mergeParams: true });
 
@@ -29,6 +30,7 @@ chapterMaterialsRouter.get(
   authenticate,
   authorize('super_admin', 'admin', 'principal', 'class_teacher', 'teacher', 'student'),
   validate({ params: chapterIdParamSchema, query: listMaterialsQuerySchema }),
+  restrictStudentToOwnGrade({ chapterParam: 'chapterId' }),
   materialsController.listMaterialsByChapter,
 );
 
@@ -38,6 +40,7 @@ chapterMaterialsRouter.get(
   authenticate,
   authorize('super_admin', 'admin', 'principal', 'class_teacher', 'teacher', 'student'),
   validate({ params: chapterMaterialParamsSchema }),
+  restrictStudentToOwnGrade({ chapterParam: 'chapterId' }),
   materialsController.getMaterialById,
 );
 

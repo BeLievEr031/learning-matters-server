@@ -29,6 +29,7 @@ import {
 import { docsRouter } from './docs/docs.routes.js';
 import { httpMetricsMiddleware } from './lib/metrics.js';
 import { metricsRouter } from './modules/metrics/metrics.routes.js';
+import { appConfigRouter } from './modules/app-config/app-config.routes.js';
 
 /**
  * Creates and configures the Express application.
@@ -87,6 +88,7 @@ export function createApp(): Express {
   app.use(healthRouter);
   app.use(metricsRouter);
   app.use(docsRouter);
+  app.use(`${API_V1}/app`, appConfigRouter);
   app.use(`${API_V1}/auth`, authRouter);
   app.use(`${API_V1}/users`, usersRouter);
   app.use(`${API_V1}/schools`, schoolsRouter);

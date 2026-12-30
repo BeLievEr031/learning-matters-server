@@ -70,6 +70,34 @@ export const envSchema = z.object({
 
   // AI (Google Gemini) — optional; AI endpoints return 503 when missing
   GEMINI_API_KEY: z.string().optional(),
+
+  // Push notifications to the student app (Expo push service).
+  // Turned off unless PUSH_ENABLED=true; the access token is optional
+  // (only needed when "enhanced push security" is on for the Expo project).
+  PUSH_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  EXPO_ACCESS_TOKEN: z.string().optional(),
+
+  // Student app (GET /api/v1/app/config): oldest version allowed to run, and a
+  // maintenance switch that shows a "we'll be back soon" screen in the app.
+  STUDENT_APP_MIN_VERSION: z
+    .string()
+    .regex(/^\d+\.\d+\.\d+$/, 'STUDENT_APP_MIN_VERSION must look like 1.2.3')
+    .default('0.0.0'),
+  STUDENT_APP_LATEST_VERSION: z
+    .string()
+    .regex(/^\d+\.\d+\.\d+$/, 'STUDENT_APP_LATEST_VERSION must look like 1.2.3')
+    .optional(),
+  STUDENT_APP_MAINTENANCE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  STUDENT_APP_MAINTENANCE_MESSAGE: z.string().max(300).optional(),
+  STUDENT_APP_STORE_URL: z
+    .url()
+    .default('https://play.google.com/store/apps/details?id=com.learningmatters.app'),
 });
 
 export function parseEnv(rawEnv: NodeJS.ProcessEnv = process.env) {

@@ -11,6 +11,7 @@ import {
   chapterNoteParamsSchema,
 } from './notes.schemas.js';
 import { chapterIdParamSchema } from '../materials/materials.schemas.js';
+import { restrictStudentToOwnGrade } from '../../students/student-access.middleware.js';
 
 export const chapterNotesRouter: Router = Router({ mergeParams: true });
 
@@ -30,6 +31,7 @@ chapterNotesRouter.get(
   authenticate,
   authorize('super_admin', 'admin', 'principal', 'class_teacher', 'teacher', 'student'),
   validate({ params: chapterIdParamSchema, query: listNotesQuerySchema }),
+  restrictStudentToOwnGrade({ chapterParam: 'chapterId' }),
   notesController.listNotesByChapter,
 );
 
@@ -39,6 +41,7 @@ chapterNotesRouter.get(
   authenticate,
   authorize('super_admin', 'admin', 'principal', 'class_teacher', 'teacher', 'student'),
   validate({ params: chapterNoteParamsSchema }),
+  restrictStudentToOwnGrade({ chapterParam: 'chapterId' }),
   notesController.getNoteById,
 );
 

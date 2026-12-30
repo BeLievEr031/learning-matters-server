@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { labPracticalsController } from './lab-practicals.controller.js';
+import { labAttemptsController } from './lab-attempts.controller.js';
+import { listLabAttemptsQuerySchema, submitLabAttemptSchema } from './lab-attempts.schemas.js';
 import { validate } from '../../middleware/validate.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorize } from '../../middleware/authorize.js';
@@ -120,4 +122,34 @@ studentPracticalsRouter.get(
   authorize('student'),
   validate({ params: practicalIdParamSchema }),
   labPracticalsController.getMine,
+);
+
+// Record a finished (or abandoned) run of a practical shared with the student's grade.
+studentPracticalsRouter.post(
+  '/:practicalId/attempts',
+  authenticate,
+  authorize('student'),
+  validate({ params: practicalIdParamSchema, body: submitLabAttemptSchema }),
+  labAttemptsController.submit,
+);
+
+/**
+ * Router mounted at /api/v1/students/me/lab-attempts: the student's lab runs.
+ */
+export const studentLabAttemptsRouter: Router = Router();
+
+// Best score, attempts and completion per practical (for the Lab tab badges)
+studentLabAttemptsRouter.get(
+  '/best',
+  authenticate,
+  authorize('student'),
+  labAttemptsController.best,
+);
+
+studentLabAttemptsRouter.get(
+  '/',
+  authenticate,
+  authorize('student'),
+  validate({ query: listLabAttemptsQuerySchema }),
+  labAttemptsController.list,
 );

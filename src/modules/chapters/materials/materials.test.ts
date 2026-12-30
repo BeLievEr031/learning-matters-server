@@ -9,6 +9,7 @@ import { teachersRepository } from '../../teachers/teachers.repository.js';
 import type { ChapterMaterial } from '../../../db/schema/chapter-materials.js';
 import type { Chapter } from '../../../db/schema/chapters.js';
 import type { Teacher } from '../../../db/schema/teachers.js';
+import { studentAccessService } from '../../students/student-access.service.js';
 
 describe('Chapter Materials API', () => {
   const school1Id = '11111111-1111-4111-a111-111111111111';
@@ -89,6 +90,9 @@ describe('Chapter Materials API', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    // Grade checks for students are covered in students/student-access.test.ts.
+    vi.spyOn(studentAccessService, 'assertSubjectInOwnGrade').mockResolvedValue();
+    vi.spyOn(studentAccessService, 'assertChapterInOwnGrade').mockResolvedValue();
   });
 
   describe('POST /api/v1/chapters/:chapterId/materials', () => {

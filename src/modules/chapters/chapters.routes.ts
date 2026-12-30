@@ -33,6 +33,7 @@ subjectChaptersRouter.get(
   authenticate,
   authorize('super_admin', 'admin', 'principal', 'class_teacher', 'teacher', 'student'),
   validate({ params: subjectIdParamSchema, query: listChaptersQuerySchema }),
+  restrictStudentToOwnGrade({ subjectParam: 'subjectId' }),
   chaptersController.listChaptersBySubject,
 );
 
@@ -51,6 +52,7 @@ subjectChaptersRouter.get(
   authenticate,
   authorize('super_admin', 'admin', 'principal', 'class_teacher', 'teacher', 'student'),
   validate({ params: subjectChapterParamsSchema }),
+  restrictStudentToOwnGrade({ chapterParam: 'chapterId' }),
   chaptersController.getChapterById,
 );
 
@@ -72,6 +74,7 @@ subjectChaptersRouter.delete(
 
 import { chapterMaterialsRouter } from './materials/materials.routes.js';
 import { chapterNotesRouter } from './notes/notes.routes.js';
+import { restrictStudentToOwnGrade } from '../students/student-access.middleware.js';
 
 /**
  * Router mounted at /api/v1/chapters
@@ -88,6 +91,7 @@ chaptersRouter.get(
   authenticate,
   authorize('super_admin', 'admin', 'principal', 'class_teacher', 'teacher', 'student'),
   validate({ params: chapterIdParamSchema }),
+  restrictStudentToOwnGrade({ chapterParam: 'chapterId' }),
   chaptersController.getChapterById,
 );
 

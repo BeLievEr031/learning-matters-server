@@ -141,6 +141,34 @@
       "when": 1798480404098,
       "tag": "0019_add_taught_material_title",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798552498940,
+      "tag": "0020_add_lesson_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798555061102,
+      "tag": "0021_add_quiz_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798557350438,
+      "tag": "0022_add_lab_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798600240775,
+      "tag": "0023_add_device_tokens",
+      "breakpoints": true
     }
   ]
 }

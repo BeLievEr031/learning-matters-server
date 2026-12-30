@@ -9,6 +9,7 @@ import { auditLogsRepository } from '../audit-logs/audit-logs.repository.js';
 import type { Chapter } from '../../db/schema/chapters.js';
 import type { Subject } from '../../db/schema/subjects.js';
 import type { ErrorResponsePayload } from '../../middleware/error-handler.js';
+import { studentAccessService } from '../students/student-access.service.js';
 
 describe('Chapters Module API', () => {
   const school1Id = '11111111-1111-4111-a111-111111111111';
@@ -67,6 +68,9 @@ describe('Chapters Module API', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(auditLogsRepository, 'create').mockResolvedValue({} as never);
+    // Grade checks for students are covered in students/student-access.test.ts.
+    vi.spyOn(studentAccessService, 'assertSubjectInOwnGrade').mockResolvedValue();
+    vi.spyOn(studentAccessService, 'assertChapterInOwnGrade').mockResolvedValue();
   });
 
   describe('POST /api/v1/subjects/:subjectId/chapters', () => {

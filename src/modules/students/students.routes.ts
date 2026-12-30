@@ -3,7 +3,12 @@ import { studentsController } from './students.controller.js';
 import { validate } from '../../middleware/validate.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorize } from '../../middleware/authorize.js';
-import { studentPracticalsRouter } from '../lab-practicals/lab-practicals.routes.js';
+import {
+  studentLabAttemptsRouter,
+  studentPracticalsRouter,
+} from '../lab-practicals/lab-practicals.routes.js';
+import { studentLessonsRouter, studentQuizAttemptsRouter } from '../lessons/lessons.routes.js';
+import { studentNotificationsRouter } from '../notifications/notifications.routes.js';
 import {
   createStudentSchema,
   updateStudentSchema,
@@ -44,6 +49,10 @@ export const studentsRouter: Router = Router();
 // Student self context routes (must precede /:studentId)
 studentsRouter.get('/me', authenticate, authorize('student'), studentsController.getMe);
 studentsRouter.use('/me/lab-practicals', studentPracticalsRouter);
+studentsRouter.use('/me/lab-attempts', studentLabAttemptsRouter);
+studentsRouter.use('/me/lessons', studentLessonsRouter);
+studentsRouter.use('/me/quiz-attempts', studentQuizAttemptsRouter);
+studentsRouter.use('/me', studentNotificationsRouter);
 studentsRouter.get(
   '/me/subjects',
   authenticate,

@@ -76,6 +76,7 @@ describe('TaughtMaterialsService', () => {
   let chaptersRepo: ChaptersRepository;
   let teachersRepo: TeachersRepository;
   let service: TaughtMaterialsService;
+  let notifyLessonReady: ReturnType<typeof vi.fn<(taughtMaterialId: string) => Promise<void>>>;
   let findGrade: MockInstance<GradesRepository['findById']>;
   let findGradeSubject: MockInstance<SubjectsRepository['findGradeSubject']>;
   let findChapter: MockInstance<ChaptersRepository['findById']>;
@@ -90,6 +91,9 @@ describe('TaughtMaterialsService', () => {
     gradesRepo = new GradesRepository();
     chaptersRepo = new ChaptersRepository();
     teachersRepo = new TeachersRepository();
+    notifyLessonReady = vi
+      .fn<(taughtMaterialId: string) => Promise<void>>()
+      .mockResolvedValue(undefined);
     service = new TaughtMaterialsService(
       repo,
       schoolsRepo,
@@ -97,6 +101,7 @@ describe('TaughtMaterialsService', () => {
       gradesRepo,
       chaptersRepo,
       teachersRepo,
+      notifyLessonReady,
     );
 
     vi.spyOn(schoolsRepo, 'findById').mockResolvedValue(school);
@@ -256,7 +261,10 @@ describe('TaughtMaterialsService', () => {
   describe('saveContent', () => {
     it('stores the notes or quiz JSON', async () => {
       findByTopicId.mockResolvedValue(material());
-      const notes = { title: 'Ohm’s law', sections: [] };
+      const notes = {
+        header: { title: 'Ohm’s law' },
+        concepts: [{ title: 'Resistance', definition: 'Opposition to current.' }],
+      };
       const save = vi.spyOn(repo, 'saveContent').mockResolvedValue(material({ notes }));
       const result = await service.saveContent(
         'phy-10-ohms-law',
@@ -266,6 +274,29 @@ describe('TaughtMaterialsService', () => {
       expect(result.notes).toEqual(notes);
       expect(save).toHaveBeenCalledWith(ids.material, 'notes', notes);
       expect(teacherTeaches).not.toHaveBeenCalled();
+      // First notes for the lesson: students are told.
+      expect(notifyLessonReady).toHaveBeenCalledWith(ids.material);
+    });
+
+    it('does not notify again when notes are replaced, or for a quiz', async () => {
+      const notes = { header: { title: 'Ohm’s law' }, concepts: [{ title: 'Resistance' }] };
+      vi.spyOn(repo, 'saveContent').mockResolvedValue(material({ notes }));
+      findByTopicId.mockResolvedValue(material({ notes }));
+      await service.saveContent('phy-10-ohms-law', { type: 'notes', data: notes }, aiService);
+      findByTopicId.mockResolvedValue(material());
+      const quiz = [{ type: 'true_false', question_text: 'V = IR?' }];
+      await service.saveContent('phy-10-ohms-law', { type: 'quiz', data: quiz }, aiService);
+      expect(notifyLessonReady).not.toHaveBeenCalled();
+    });
+
+    it('still saves when the push cannot be queued', async () => {
+      notifyLessonReady.mockRejectedValue(new Error('redis down'));
+      findByTopicId.mockResolvedValue(material());
+      const notes = { header: { title: 'Ohm’s law' }, concepts: [{ title: 'Resistance' }] };
+      vi.spyOn(repo, 'saveContent').mockResolvedValue(material({ notes }));
+      await expect(
+        service.saveContent('phy-10-ohms-law', { type: 'notes', data: notes }, aiService),
+      ).resolves.toMatchObject({ notes });
     });
 
     it('is only for the AI service, not teachers or super admins', async () => {
@@ -278,9 +309,26 @@ describe('TaughtMaterialsService', () => {
     });
 
     it('404s for a missing topic', async () => {
+      const quiz = [{ type: 'true_false', question_text: 'V = IR?' }];
       await expect(
-        service.saveContent('nope', { type: 'quiz', data: [] }, aiService),
+        service.saveContent('nope', { type: 'quiz', data: quiz }, aiService),
       ).rejects.toThrow(NotFoundError);
+    });
+
+    it('rejects notes or quizzes the student app could not show', async () => {
+      findByTopicId.mockResolvedValue(material());
+      const save = vi.spyOn(repo, 'saveContent');
+      await expect(
+        service.saveContent('phy-10-ohms-law', { type: 'quiz', data: [] }, aiService),
+      ).rejects.toThrow('quiz must contain at least one question');
+      await expect(
+        service.saveContent(
+          'phy-10-ohms-law',
+          { type: 'notes', data: { sections: [] } },
+          aiService,
+        ),
+      ).rejects.toThrow('notes must be structured notes');
+      expect(save).not.toHaveBeenCalled();
     });
   });
 
